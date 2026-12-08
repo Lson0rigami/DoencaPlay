@@ -4,6 +4,7 @@ import ipaddress
 import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import sys
 import webbrowser
@@ -59,9 +60,20 @@ def stream_command(host, app='Desktop'):
     return engine_command('moonlight') + ['stream', host, app]
 
 
+def local_host_running():
+    # An occupied administration port may be an existing Sunshine instance.
+    try:
+        with socket.create_connection(('127.0.0.1', 47990), timeout=.4):
+            return True
+    except OSError:
+        return False
+
+
 def start_host():
     if not sys.platform.startswith('linux'):
         raise RuntimeError('Host oficialmente planejado para Linux nesta alpha.')
+    if local_host_running():
+        raise RuntimeError('Porta local 47990 em uso. Se o Sunshine já estiver ativo, clique em Configurar; não inicie outra instância.')
     return external.popen(engine_command('sunshine'))
 
 

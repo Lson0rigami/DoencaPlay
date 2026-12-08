@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0rc1 (candidata, não estável)
+- Prevenção de instância duplicada na porta administrativa padrão.
+- Encerramento explícito apenas do host iniciado pelo launcher; diagnóstico na interface.
+- Tratamento de Moonlight aberto e diretórios de renderização inacessíveis.
+- Gate de estabilidade e guia de primeira partida atualizado.
+- Validação de streaming real continua obrigatória.
+
 ## 0.8.0a1 (alpha)
 - Detecção de endereços locais, seleção de IP e verificação TCP do Sunshine.
 - Diagnóstico em worker sem bloquear a interface.

@@ -15,6 +15,13 @@ def available_engine(name):
         return False
 
 
+def render_nodes_available():
+    try:
+        return any(name.startswith('renderD') for name in os.listdir('/dev/dri'))
+    except OSError:
+        return False
+
+
 def report():
     try:
         import tkinter
@@ -36,8 +43,8 @@ def report():
             'uinput_exists': os.path.exists('/dev/uinput'),
             'uinput_writable': os.access('/dev/uinput', os.W_OK),
             'vainfo_detected': bool(shutil.which('vainfo')),
-            'render_nodes': os.path.isdir('/dev/dri') and any(
-                name.startswith('renderD') for name in os.listdir('/dev/dri')),
+            'render_nodes': render_nodes_available(),
+            'local_admin_port_open': streaming.local_host_running(),
         })
     return result
 

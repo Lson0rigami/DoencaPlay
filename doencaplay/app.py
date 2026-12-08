@@ -5,14 +5,14 @@ from tkinter import ttk, messagebox
 import webbrowser
 import threading
 import queue
-from . import __version__, streaming, invite, network
+from . import __version__, streaming, invite, network, doctor
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f'Doencaplay {__version__} Alpha')
-        self.geometry('680x630')
+        self.geometry('700x680')
         self.minsize(520, 490)
         self.configure(bg='#11151d')
         style = ttk.Style(self)
@@ -29,10 +29,11 @@ class App(tk.Tk):
         self.processes = {}
         self.network_results = queue.Queue()
         self.network_busy = False
+        self.stopping_host = None
         frame = ttk.Frame(self, padding=24)
         frame.pack(fill='both', expand=True)
         ttk.Label(frame, text='Doencaplay', style='Title.TLabel').pack(anchor='w')
-        ttk.Label(frame, text=f'Alpha {__version__} • Jogue com amigos').pack(anchor='w', pady=(0, 16))
+        ttk.Label(frame, text=f'{__version__} • Jogue com amigos').pack(anchor='w', pady=(0, 16))
         host_box = ttk.LabelFrame(frame, text='Hospedar • Linux', padding=12)
         host_box.pack(fill='x', pady=(0, 12))
         self.host_button = ttk.Button(host_box, text='Iniciar Sunshine',
@@ -41,6 +42,7 @@ class App(tk.Tk):
         if not sys.platform.startswith('linux'):
             self.host_button.state(['disabled'])
         ttk.Button(host_box, text='Configurar', command=self.configure_host).pack(side='left', padx=8)
+        ttk.Button(host_box, text='Parar host', command=self.stop_host).pack(side='left')
         client = ttk.LabelFrame(frame, text='Conectar • Windows / Linux', padding=12)
         client.pack(fill='x')
         client.columnconfigure(1, weight=1)
@@ -55,6 +57,7 @@ class App(tk.Tk):
         net.pack(fill='x', pady=(9,0))
         ttk.Button(net, text='Meus IPs', command=lambda: self.network_task('addresses', network.local_addresses)).pack(side='left')
         ttk.Button(net, text='Verificar host', command=self.check_host).pack(side='left', padx=8)
+        ttk.Button(net, text='Diagnóstico', command=lambda: self.network_task('doctor', doctor.report)).pack(side='left')
         room = ttk.LabelFrame(frame, text='Convite manual • não substitui o pareamento', padding=12)
         room.pack(fill='x', pady=(12, 0))
         room.columnconfigure(0, weight=1)
@@ -94,8 +97,40 @@ class App(tk.Tk):
             messagebox.showerror('Doencaplay', str(exc))
 
     def join(self):
-        self.launch('Moonlight', lambda: streaming.open_client(
-            streaming.private_ip(self.host_ip.get()), self.app_name.get()))
+        try:
+            address = streaming.private_ip(self.host_ip.get())
+            app = invite.validate_app(self.app_name.get())
+        except ValueError as exc:
+            messagebox.showerror('Doencaplay', str(exc))
+            return
+        process = self.processes.get('Moonlight')
+        if process is not None and process.poll() is None:
+            self.status.set('Moonlight já aberto. Conecte por ele ou feche-o e tente Entrar novamente.')
+            return
+        self.launch('Moonlight', lambda: streaming.open_client(address, app))
+
+    def stop_host(self):
+        process = self.processes.get('Sunshine')
+        if process is None or process.poll() is not None:
+            self.status.set('Nenhum Sunshine iniciado por este launcher. Use o serviço ou aplicativo original.')
+            return
+        if self.stopping_host is process:
+            return
+        if not messagebox.askyesno('Doencaplay', 'Encerrar o Sunshine iniciado aqui? As transmissões serão interrompidas.'):
+            return
+        try:
+            process.terminate()
+            self.stopping_host = process
+            self.status.set('Solicitando encerramento do Sunshine...')
+            self.after(5000, lambda: self.check_stop(process))
+        except OSError as exc:
+            self.status.set('Não foi possível encerrar: ' + str(exc))
+
+    def check_stop(self, process):
+        if self.stopping_host is process:
+            self.stopping_host = None
+            if process.poll() is None:
+                self.status.set('Sunshine ainda ativo. Encerre pelo aplicativo ou serviço; não foi forçado.')
 
     def copy_invite(self):
         try:
@@ -145,6 +180,15 @@ class App(tk.Tk):
             self.network_busy = False
             if error:
                 self.status.set('Diagnóstico indisponível: ' + error)
+            elif kind == 'doctor':
+                import json
+                win = tk.Toplevel(self)
+                win.title('Diagnóstico local — Doencaplay')
+                text = tk.Text(win, width=66, height=18, wrap='word')
+                text.pack(fill='both', expand=True, padx=10, pady=10)
+                text.insert('1.0', json.dumps(result, indent=2, ensure_ascii=False))
+                text.configure(state='disabled')
+                self.status.set('Diagnóstico disponível; não certifica streaming.')
             elif kind == 'check':
                 self.status.set('TCP: ' + ' | '.join(f'{port}: {"aberta" if ok else "sem resposta"}' for port, ok in result.items()) + '. Não confirma pareamento ou vídeo.')
             elif result:

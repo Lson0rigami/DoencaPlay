@@ -1,4 +1,4 @@
-# Doencaplay — 0.8.0a1 (instável)
+# Doencaplay — 1.0.0rc1 (candidata de lançamento)
 
 Launcher Linux-first para jogar pela rede com amigos. Experimental, sem conta central. Integra Sunshine e Moonlight instalados separadamente; não inclui um motor próprio de streaming.
 
@@ -6,7 +6,7 @@ Launcher Linux-first para jogar pela rede com amigos. Experimental, sem conta ce
 
 ## Primeiro teste experimental
 
-Siga [o guia de primeiro jogo](docs/first-play.md). Os artefatos do CI, quando gerados, estão na aba [Actions](https://github.com/Lson0rigami/DoencaPlay/actions). Sunshine/Moonlight/Tailscale são dependências separadas.
+Siga [o guia de primeiro jogo](docs/first-play.md). Os artefatos do CI, quando gerados, estão na aba [Actions](https://github.com/Lson0rigami/DoencaPlay/actions). Sunshine e Moonlight são dependências separadas. Tailscale ou outra rede privada é necessária pela internet; na LAN não é obrigatório.
 
 ## Migração de nome
 
@@ -27,6 +27,8 @@ python -m doencaplay
 O comando `doencaplay` também abre a interface quando o ambiente virtual está ativo. O CI gera candidatos portáteis para Windows e Linux x86_64, com teste de execução e checksum. Consulte [o guia de builds](docs/portable.md). No Windows, instale o Moonlight Qt oficial; no Linux, o Sunshine oficial. Use somente rede privada, sem abrir portas ao público.
 
 ## Guias
+
+- [Critérios obrigatórios para a versão estável](docs/release-gate.md)
 
 - [Conectividade e diagnóstico de rede](docs/network.md)
 

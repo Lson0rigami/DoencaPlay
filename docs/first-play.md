@@ -1,14 +1,14 @@
-# Primeiro jogo — 0.6.0a2 (instável)
+# Primeiro jogo — 1.0.0rc1 (candidata)
 
-O launcher ainda não implementa streaming próprio. Sunshine e Moonlight são necessários. O host é Linux; o amigo pode usar Windows 11. Não se exige Python para o executável portátil Windows, se disponível nos artefatos CI; o Linux usa Python + Tk.
+O launcher ainda não implementa streaming próprio. Sunshine e Moonlight são necessários. O host é Linux; o amigo pode usar Windows 11. Os builds portáteis Linux e Windows estão na aba Actions quando aprovados; veja docs/portable.md. Não se exige Python para o executável portátil Windows, se disponível nos artefatos CI; o Linux usa Python + Tk.
 
 ## Host Arch Linux
 1. Instale Python e Tk: `sudo pacman -S --needed python tk`.
 2. Instale Sunshine pelo canal oficial: https://github.com/LizardByte/Sunshine/releases (siga os passos específicos do Arch/Wayland).
 3. Instale/configure Tailscale pelo canal oficial: https://tailscale.com/download. Autorize somente o amigo, restrinja o acesso às portas necessárias e não exponha Sunshine à internet pública.
-4. Clone/extraia o Doencaplay e execute `bash tools/start-linux.sh`.
+4. Extraia o build Linux portátil e execute `chmod +x Doencaplay` e `./Doencaplay`, ou clone/extraia o código e execute `bash tools/start-linux.sh`.
 5. Inicie Sunshine (se já estiver rodando como serviço, não inicie outra instância) e configure localmente. Use H.264 e encoder compatível com sua GPU; confirme que gamepads estão habilitados. Desative UPnP e controles remotos desnecessários. Não compartilhe uma sessão com informações privadas.
-6. Digite seu IPv4 privado (`tailscale ip -4`) e Desktop na interface, gere o convite e envie ao amigo. O convite não concede autorização.
+6. Use Meus IPs ou digite seu IPv4 privado (`tailscale ip -4`) e Desktop na interface, gere o convite e envie ao amigo. O convite não concede autorização.
 
 ## Amigo no Windows
 1. Instale Moonlight Qt oficial: https://github.com/moonlight-stream/moonlight-qt/releases e Tailscale.
