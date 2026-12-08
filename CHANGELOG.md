@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0rc2 (refinamento do fluxo)
+- Autoriza uma única solicitação diretamente pelo PIN; mantém seleção se houver várias.
+- Limpa estado de pareamento ao alterar convite e estado de sala ao encerrar servidor.
+- Explica falha de rede privada ou internet separadamente. UPnP permanece desativado.
+
 ## 2.1.0rc1 (fluxo simples)
 - Tela principal compacta com Criar partida, Copiar convite, Autorizar amigo e Entrar; controles técnicos ocultos por padrão.
 - Descoberta de endereço após servidor pronto e cópia automática do convite.

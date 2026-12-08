@@ -1,4 +1,4 @@
-# Doencaplay 2.1 RC1 — fluxo simplificado
+# Doencaplay 2.1 RC2 — fluxo simplificado
 
 Host Linux: escolha Internet ou Mesma rede/VPN existente, clique Criar partida. O aplicativo prepara o motor, aguarda a API local e busca um endereço. Para internet, pede autorização STUN; isso não abre portas. O convite é copiado automaticamente. Envie em privado. Se houver mais de um endereço privado, selecione a rede compartilhada.
 
@@ -7,3 +7,5 @@ Convidado Windows: cole o convite e clique Entrar. O app testa as duas portas TC
 Diagnóstico, modos de vídeo, mouse/teclado, chat e configuração administrativa ficam em Configurações avançadas / chat. Chat continua com convite opcional separado. Internet direta continua dependente de NAT e firewall. Não há relay, abertura automática de portas ou solução CGNAT universal. Teste com um convidado primeiro. Preserve o perfil KDE KWin + software que iniciou no Arch do piloto.
 
 Referência: https://github.com/moonlight-stream/moonlight-qt/blob/v6.2.0/app/cli/commandlineparser.cpp
+
+Se houver uma única solicitação, a confirmação do PIN autoriza diretamente; se houver várias, o host escolhe o amigo. Alterar convite invalida a opção Já autorizei, evitando assumir que um host diferente foi pareado. UPnP continua desativado: o código upstream pode remover regras conflitantes e não resolve CGNAT universalmente.

@@ -13,6 +13,9 @@ try:
     app.show_mode('client')
     assert app.mode == 'client'
     assert app.simple_client.winfo_manager() == 'pack'
+    app.already_paired.set(True)
+    app.invite_code.set(encode('192.168.1.2','Desktop'))
+    assert not app.already_paired.get()
     assert not app.simple_host.winfo_manager()
     assert not app.host_box.winfo_manager()
     app.show_mode('host')

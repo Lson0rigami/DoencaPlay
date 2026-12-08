@@ -95,6 +95,7 @@ class App(tk.Tk):
         ttk.Label(self.simple_client,text='Cole o convite recebido do seu amigo.').pack(anchor='w')
         ttk.Entry(self.simple_client,textvariable=self.invite_code).pack(fill='x',pady=8)
         self.already_paired=tk.BooleanVar(value=False)
+        self.invite_code.trace_add('write',lambda *_:self.already_paired.set(False))
         ttk.Checkbutton(self.simple_client,text='Já autorizei este computador anteriormente',variable=self.already_paired).pack(anchor='w')
         self.simple_join_button=ttk.Button(self.simple_client,text='Entrar',style='Accent.TButton',command=self.simple_join)
         self.simple_join_button.pack(fill='x',pady=8)
@@ -430,7 +431,8 @@ class App(tk.Tk):
         host,app,direct,paired,ports=result
         if not all(ports.values()):
             self.status.set('Não foi possível alcançar o host. Verifique NAT/firewall antes de parear.')
-            messagebox.showerror('Conexão indisponível','Seu amigo não está acessível nas portas de streaming. O convite não atravessa CGNAT sozinho. Confiram a rede, o firewall ou usem uma rede privada já conectada. Não é necessário repetir o PIN.',parent=self)
+            detail=('O convite não atravessa CGNAT sozinho. Confiram o acesso de entrada no roteador do host ou usem uma rede privada já conectada.' if direct else 'Confirme que os dois computadores estão na mesma rede local ou VPN e que o firewall permite o streaming.')
+            messagebox.showerror('Conexão indisponível','Seu amigo não está acessível nas portas de streaming. '+detail+' Não é necessário repetir o PIN.',parent=self)
             return
         def start_client():
             if paired:
@@ -542,22 +544,28 @@ class App(tk.Tk):
         if not rows:
             self.status.set('Nenhuma solicitação pendente. Peça ao amigo para iniciar o pareamento.')
             return
-        win=tk.Toplevel(self)
-        win.title('Aprovar solicitação')
-        ttk.Label(win,text='Selecione somente a solicitação do amigo esperado.').pack(padx=12,pady=8)
-        def select(row):
-            if self.network_busy:
+        def authorize(row,parent,close=None):
+            if self.network_busy or not self.managed_host_active():
                 return
-            pin=simpledialog.askstring('Pareamento','PIN de 4 dígitos mostrado pelo amigo:',parent=win,show='*')
+            pin=simpledialog.askstring('Autorizar amigo',
+                f'Autorizar {row["name"] or "Amigo"} ({row["address"]})?\nDigite o PIN de quatro dígitos informado pelo amigo esperado.',
+                parent=parent,show='*')
             if not pin:
                 return
-            name='Amigo'
-            if not messagebox.askyesno('Autorizar convidado',f'Autorizar {name} ({row["address"]})?',parent=win):
+            if len(pin)!=4 or not pin.isascii() or not pin.isdigit():
+                messagebox.showerror('PIN inválido','Digite exatamente quatro números.',parent=parent)
                 return
-            win.destroy()
-            self.network_task('pair-result',lambda: pairing.approve(user,password,row['id'],pin,name))
+            if close:
+                close()
+            self.network_task('pair-result',lambda: pairing.approve(user,password,row['id'],pin,'Amigo'))
+        if len(rows)==1:
+            authorize(rows[0],self)
+            return
+        win=tk.Toplevel(self)
+        win.title('Qual amigo deseja autorizar?')
+        ttk.Label(win,text='Selecione somente o amigo esperado.').pack(padx=12,pady=8)
         for row in rows:
-            ttk.Button(win,text=f'{row["name"]} — {row["address"]}',command=lambda r=row:select(r)).pack(fill='x',padx=12,pady=3)
+            ttk.Button(win,text=f'{row["name"]} — {row["address"]}',command=lambda r=row:authorize(r,win,win.destroy)).pack(fill='x',padx=12,pady=3)
 
     def open_nat(self):
         if self.network_busy:
@@ -603,6 +611,7 @@ class App(tk.Tk):
         if process.poll() is not None:
             self.host_ready_pending = False
             self.status.set(hosting.startup_problem(process.returncode))
+            self.room_info.set('O servidor não iniciou. Confira a mensagem no topo.')
         elif streaming.local_host_running():
             self.host_ready_pending = False
             self.status.set('Servidor pronto para receber conexão. Vídeo ainda não confirmado.')
@@ -765,6 +774,11 @@ class App(tk.Tk):
                     self.status.set('Se o pareamento foi aprovado, marque Já autorizei e clique em Entrar. Se falhou, tente novamente.')
                     del self.processes[name]
                     continue
+                if name == 'Sunshine':
+                    self.room_code=None
+                    self.room_info.set('Partida encerrada. Crie uma nova partida.')
+                    self.simple_copy_button.state(['disabled'])
+                    self.admin_session=None
                 if name == 'Sunshine' and self.chat_server is not None:
                     self.close_chat()
                 self.status.set(hosting.startup_problem(result) if name == 'Sunshine' and result != 0 else f'{name} encerrado (código {result}).')
