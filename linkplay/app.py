@@ -1,0 +1,95 @@
+"""Minimal cross-platform desktop launcher. No network listener of its own."""
+import sys
+import tkinter as tk
+from tkinter import ttk, messagebox
+import webbrowser
+from . import __version__, streaming
+
+
+class App(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title(f'LinkPlay {__version__} Alpha')
+        self.geometry('620x450')
+        self.minsize(480, 390)
+        self.configure(bg='#11151d')
+        style = ttk.Style(self)
+        style.theme_use('clam')
+        style.configure('.', background='#11151d', foreground='#e7eaf0',
+                        fieldbackground='#252c39', font=('TkDefaultFont', 11))
+        style.configure('TButton', background='#283448', padding=9)
+        style.map('TButton', background=[('active', '#3a4d69')])
+        style.configure('Title.TLabel', font=('TkDefaultFont', 24, 'bold'))
+        self.status = tk.StringVar(value='Pronto • motores externos necessários')
+        self.host_ip = tk.StringVar()
+        self.app_name = tk.StringVar(value='Desktop')
+        self.processes = {}
+        frame = ttk.Frame(self, padding=24)
+        frame.pack(fill='both', expand=True)
+        ttk.Label(frame, text='LinkPlay', style='Title.TLabel').pack(anchor='w')
+        ttk.Label(frame, text=f'Alpha {__version__} • Jogue com amigos').pack(anchor='w', pady=(0, 16))
+        host_box = ttk.LabelFrame(frame, text='Hospedar • Linux', padding=12)
+        host_box.pack(fill='x', pady=(0, 12))
+        self.host_button = ttk.Button(host_box, text='Iniciar Sunshine',
+                       command=lambda: self.launch('Sunshine', streaming.start_host))
+        self.host_button.pack(side='left')
+        if not sys.platform.startswith('linux'):
+            self.host_button.state(['disabled'])
+        ttk.Button(host_box, text='Configurar', command=self.configure_host).pack(side='left', padx=8)
+        client = ttk.LabelFrame(frame, text='Conectar • Windows / Linux', padding=12)
+        client.pack(fill='x')
+        client.columnconfigure(1, weight=1)
+        ttk.Label(client, text='IP privado').grid(row=0, column=0, sticky='w')
+        ttk.Entry(client, textvariable=self.host_ip).grid(row=0, column=1, sticky='ew', padx=8)
+        ttk.Label(client, text='Aplicativo').grid(row=1, column=0, sticky='w', pady=7)
+        ttk.Entry(client, textvariable=self.app_name).grid(row=1, column=1, sticky='ew', padx=8)
+        ttk.Button(client, text='Entrar', command=self.join).grid(row=2, column=0, sticky='ew')
+        ttk.Button(client, text='Abrir Moonlight / parear',
+                   command=lambda: self.launch('Moonlight', streaming.open_client)).grid(row=2, column=1, sticky='ew', padx=8)
+        ttk.Label(frame, textvariable=self.status, wraplength=480).pack(anchor='w', pady=16)
+        ttk.Label(frame, text='Use uma rede privada. Qualidade e pareamento nos motores.').pack(anchor='w')
+        self.after(500, self.poll_processes)
+        self.protocol('WM_DELETE_WINDOW', self.close)
+
+    def configure_host(self):
+        if sys.platform.startswith('linux'):
+            webbrowser.open(streaming.SUNSHINE_UI)
+        else:
+            messagebox.showinfo('LinkPlay', 'O host desta alpha é Linux.')
+
+    def launch(self, name, action):
+        existing = self.processes.get(name)
+        if existing is not None and existing.poll() is None:
+            self.status.set(f'{name} já está aberto.')
+            return
+        try:
+            self.processes[name] = action()
+            self.status.set(f'{name} iniciado. Confira o pareamento no motor.')
+        except (OSError, ValueError, RuntimeError) as exc:
+            self.status.set(f'Falha ao iniciar {name}')
+            messagebox.showerror('LinkPlay', str(exc))
+
+    def join(self):
+        self.launch('Moonlight', lambda: streaming.open_client(
+            streaming.private_ip(self.host_ip.get()), self.app_name.get()))
+
+    def poll_processes(self):
+        for name, process in list(self.processes.items()):
+            result = process.poll()
+            if result is not None:
+                self.status.set(f'{name} encerrado (código {result}).')
+                del self.processes[name]
+        self.after(500, self.poll_processes)
+
+    def close(self):
+        if self.processes and not messagebox.askyesno('LinkPlay',
+                'Fechar somente o launcher? Os motores podem continuar abertos.'):
+            return
+        self.destroy()
+
+
+def main():
+    App().mainloop()
+
+if __name__ == '__main__':
+    main()
