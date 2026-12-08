@@ -8,3 +8,6 @@ Testes automatizados: mock de conflitos/rollback/CGNAT, validação de URL/XML e
 
 ## Alpha 5
 Fallback PCP (RFC 6887) quando não é possível descobrir IGD. Gateway local selecionado pelo sistema, nonce de 96 bits, PREFER_FAILURE, endereço externo STUN e portas fixas. Não contorna conflito UPnP conhecido nem WAN privada detectada. Só remove concessões PCP confirmadas usando nonce; respostas perdidas podem deixar concessão até expiração. NAT-PMP não foi habilitado automaticamente: não oferece nonce de propriedade e pode reutilizar regras do mesmo host. IPv6 e hole punching permanecem etapas distintas; o protocolo Sunshine/Moonlight não pode usar uma descoberta STUN isolada como túnel UDP.
+
+## Alpha 6
+O modo Internet inicia Sunshine com address_family=both e tenta IPv4 (UPnP/PCP) e IPv6 global local. Convite DP3 contém até três endereços globais e o app; cliente testa em paralelo e escolhe a primeira rota TCP alcançável, repetindo uma vez se necessário. DP1 e DP2 permanecem aceitos. IPv6 não implica abertura de firewall; não é garantia de entrada. O fluxo avançado e o chat ainda usam formatos anteriores. Teste físico com IPv6, UDP e Moonlight pendente. Host já iniciado manualmente em IPv4 pode exigir reinício para dual-stack.

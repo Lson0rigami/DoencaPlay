@@ -8,7 +8,7 @@ import threading
 import queue
 from . import __version__, streaming, invite, network, doctor, components, hosting, pairing, nat, readiness, chat
 from .chat_ui import ChatPanel
-from . import branding, portmap
+from . import branding, portmap, routes
 
 
 class App(tk.Tk):
@@ -491,31 +491,31 @@ class App(tk.Tk):
         self.room_code=None
         self.simple_copy_button.state(['disabled'])
         self.room_info.set('Preparando partida...')
-        self.open_server(on_ready=lambda:self.discover_room(kind))
+        self.open_server(on_ready=lambda:self.discover_room(kind),dual_stack=kind=='internet')
 
     def discover_room(self,kind):
         if not self.managed_host_active():
             return
         if kind=='internet' and self.mapping is not None and not self.mapping.error:
-            self.set_room_address(self.mapping.public,True)
+            self.set_direct_room(self.mapping.public,self.mapping,())
             return
         self.release_mapping()
         cleanup=self.mapping_cleanup
         def discover():
             if cleanup:
                 cleanup.join()
-            return kind,portmap.prepare() if kind=='internet' else network.local_addresses()
+            return kind,routes.prepare_direct() if kind=='internet' else network.local_addresses()
         self.network_task('room-address',discover)
 
     def room_address(self,result):
         kind,data=result
         if not self.managed_host_active():
-            if kind=='internet':
+            if kind=='internet' and data[1]:
                 threading.Thread(target=data[1].release,daemon=False).start()
             return
         if kind=='internet':
-            address,self.mapping=data
-            self.set_room_address(address,True)
+            address,self.mapping,v6,warning=data
+            self.set_direct_room(address,self.mapping,v6,warning)
             return
         if not data:
             self.room_info.set('Nenhum IPv4 privado encontrado. Confira sua rede.')
@@ -530,6 +530,21 @@ class App(tk.Tk):
                 win.destroy()
                 self.set_room_address(ip,False)
             ttk.Button(win,text=f'{label} • {address}',command=choose).pack(fill='x',padx=12,pady=4)
+
+    def set_direct_room(self,address,lease,v6,warning=''):
+        if not self.managed_host_active():
+            return
+        candidates=([address] if address else [])+list(v6)
+        self.host_ip.set(address or v6[0])
+        self.direct.set(True)
+        self.app_name.set('Desktop')
+        self.room_code=invite.encode_routes(candidates)
+        self.invite_code.set(self.room_code)
+        method=getattr(lease,'method','')
+        detail=' / '.join(x for x in (method,'IPv6' if v6 else '') if x)
+        self.room_info.set('Convite pronto • '+detail+'. O amigo verificará a rota disponível.'+(' IPv4 indisponível.' if warning else ''))
+        self.simple_copy_button.state(['!disabled'])
+        self.simple_copy()
 
     def set_room_address(self,address,direct):
         if not self.managed_host_active():
@@ -555,7 +570,7 @@ class App(tk.Tk):
         if self.network_busy:
             return
         try:
-            host,app,direct=invite.decode_any(self.invite_code.get())
+            candidates,app=invite.decode_routes(self.invite_code.get())
         except ValueError as exc:
             messagebox.showerror('Entrar',str(exc),parent=self)
             return
@@ -567,18 +582,18 @@ class App(tk.Tk):
             self.status.set('Feche a janela de pareamento/transmissão antes de tentar novamente.')
             return
         paired=self.already_paired.get()
-        self.host_ip.set(host)
         self.app_name.set(app)
-        self.direct.set(direct)
-        self.network_task('join-check',lambda:(host,app,direct,paired,network.check_host(host,direct)))
+        self.network_task('join-check',lambda:routes.select(candidates,app,paired))
 
     def join_checked(self,result):
         host,app,direct,paired,ports=result
-        if not all(ports.values()):
+        if not host or not all(ports.values()):
             self.status.set('Não foi possível alcançar o host. Verifique NAT/firewall antes de parear.')
             detail=('O convite não atravessa CGNAT sozinho. Confiram o acesso de entrada no roteador do host ou usem uma rede privada já conectada.' if direct else 'Confirme que os dois computadores estão na mesma rede local ou VPN e que o firewall permite o streaming.')
             messagebox.showerror('Conexão indisponível','Seu amigo não está acessível nas portas de streaming. '+detail+' Não é necessário repetir o PIN.',parent=self)
             return
+        self.host_ip.set(host)
+        self.direct.set(direct)
         def start_client():
             if paired:
                 self.launch('Moonlight',lambda:streaming.quick_stream(host,app,direct))
@@ -738,7 +753,7 @@ class App(tk.Tk):
             self.direct.set(True)
         self.status.set(summary)
 
-    def open_server(self,on_ready=None):
+    def open_server(self,on_ready=None,dual_stack=False):
         if self.managed_host_active():
             if on_ready and streaming.local_host_running():
                 on_ready()
@@ -753,7 +768,7 @@ class App(tk.Tk):
         if (mouse or keyboard) and not messagebox.askyesno('Permissões da partida','Mouse/teclado remotos permitem aos convidados pareados interagir com seu desktop, inclusive fora do jogo. Ativar nesta hospedagem?'):
             return
         def launch_host():
-            self.launch('Sunshine',lambda:hosting.start(mouse=mouse,keyboard=keyboard,video_mode=video_mode))
+            self.launch('Sunshine',lambda:hosting.start(mouse=mouse,keyboard=keyboard,video_mode=video_mode,dual_stack=dual_stack))
             process = self.processes.get('Sunshine')
             if process is not None and process.poll() is None and not self.host_ready_pending:
                 self.host_ready_pending = True

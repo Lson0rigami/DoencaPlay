@@ -47,7 +47,7 @@ def recommended_video_mode():
         return 'portal-software'
     return 'preserve'
 
-def profile(directory=None, *, mouse=False, keyboard=False, video_mode='preserve'):
+def profile(directory=None, *, mouse=False, keyboard=False, video_mode='preserve', dual_stack=False):
     if video_mode not in VIDEO_LABELS:
         raise ValueError('Modo de vídeo inválido.')
     directory = Path(directory) if directory is not None else components.root().parent / 'host'
@@ -59,6 +59,8 @@ def profile(directory=None, *, mouse=False, keyboard=False, video_mode='preserve
                     credentials_file=str(directory/'sunshine_state.json'),
                     file_apps=str(directory/'apps.json'), log_path=str(directory/'sunshine.log'),
                     pkey=str(credentials/'cakey.pem'), cert=str(credentials/'cacert.pem'))
+    if dual_stack:
+        settings['address_family']='both'
     settings.update(mouse='enabled' if mouse else 'disabled',
                     keyboard='enabled' if keyboard else 'disabled',
                     controller='enabled', sunshine_name='Doencaplay')
@@ -90,7 +92,7 @@ def profile(directory=None, *, mouse=False, keyboard=False, video_mode='preserve
             os.unlink(tmp)
     return path
 
-def start(*, mouse=False, keyboard=False, video_mode='preserve'):
+def start(*, mouse=False, keyboard=False, video_mode='preserve', dual_stack=False):
     if not (sys.platform.startswith('linux') or sys.platform=='win32'):
         raise RuntimeError('Hospedagem disponível em Linux e Windows x64.')
     if video_mode not in available_video_modes():
@@ -103,7 +105,7 @@ def start(*, mouse=False, keyboard=False, video_mode='preserve'):
     # AppImage can extract and run without FUSE; avoid requiring a separate install.
     if cmd[0].lower().endswith('.appimage'):
         cmd = cmd + ['--appimage-extract-and-run'] if not os.access('/dev/fuse', os.R_OK | os.W_OK) else cmd
-    conf = profile(mouse=mouse,keyboard=keyboard,video_mode=video_mode)
+    conf = profile(mouse=mouse,keyboard=keyboard,video_mode=video_mode,dual_stack=dual_stack)
     # Keep the loader's stderr even when the launcher has no terminal.
     log = conf.parent / 'startup.log'
     with log.open('wb') as output:

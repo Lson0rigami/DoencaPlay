@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0a6 (rotas diretas IPv4/IPv6)
+- Convite DP3 com múltiplas rotas públicas, seleção concorrente e retry limitado.
+- Dual stack no modo Internet, sem alteração automática de firewall.
+- Testes de validação, fallback, escolha e perfil.
+- IPv6 físico e streaming ainda pendentes.
+
 ## 2.3.0a5 (PCP)
 - Fallback PCP MAP após falha de descoberta UPnP, com nonce, PREFER_FAILURE e concessões temporárias.
 - Testes do formato binário, respostas divergentes, rollback e limites do fallback.

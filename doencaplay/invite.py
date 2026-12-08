@@ -68,3 +68,39 @@ def decode_any(code):
         return public_ip(obj['host']),validate_app(obj['app']),True
     except (ValueError,TypeError,UnicodeError,binascii.Error,RecursionError):
         raise ValueError('Convite direto inválido') from None
+
+
+ROUTES_PREFIX='DP3-'
+
+def encode_routes(addresses,app='Desktop'):
+    from .routes import public_address
+    values=list(dict.fromkeys(public_address(a) for a in addresses))
+    if not 1<=len(values)<=3:
+        raise ValueError('Convite deve ter de uma a três rotas.')
+    payload=json.dumps({'hosts':values,'app':validate_app(app)},separators=(',',':')).encode()
+    code=ROUTES_PREFIX+base64.urlsafe_b64encode(payload).decode().rstrip('=')
+    if len(code)>MAX_CODE:
+        raise ValueError('Convite muito grande.')
+    return code
+
+def decode_routes(code):
+    from .routes import public_address
+    code=code.strip()
+    if not code.startswith(ROUTES_PREFIX):
+        host,app,direct=decode_any(code)
+        return [(host,direct)],app
+    try:
+        if len(code)>MAX_CODE:
+            raise ValueError()
+        raw=code[len(ROUTES_PREFIX):]
+        obj=json.loads(base64.b64decode(raw+'='*(-len(raw)%4),altchars=b'-_',validate=True))
+        if not isinstance(obj,dict) or set(obj)!={'hosts','app'} or not isinstance(obj['hosts'],list) or not 1<=len(obj['hosts'])<=3:
+            raise ValueError()
+        if not all(isinstance(a,str) for a in obj['hosts']):
+            raise ValueError()
+        values=[public_address(a) for a in obj['hosts']]
+        if len(set(values))!=len(values):
+            raise ValueError()
+        return [(a,True) for a in values],validate_app(obj['app'])
+    except (ValueError,TypeError,UnicodeError,binascii.Error,RecursionError,AttributeError):
+        raise ValueError('Convite de rotas inválido.') from None

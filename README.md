@@ -1,4 +1,4 @@
-# Doencaplay — 2.3.0a5
+# Doencaplay — 2.3.0a6
 
 Jogue com amigos: host Linux, convidado Windows. O próprio computador hospeda o streaming e o chat. Sunshine e Moonlight são motores oficiais preparados pelo aplicativo quando necessários, não uma instalação manual obrigatória. A conexão direta exige rede alcançável; não há VPS obrigatória nem solução universal de CGNAT.
 
@@ -52,3 +52,5 @@ Interface roxa com menu lateral, chat integrado, painel de controles e status re
 [Conexão direta automática](docs/direct-connection.md): verificação UPnP temporária, sem relay obrigatório; teste SOAP local e proteção de regras existentes.
 
 2.3 alpha 5: fallback PCP após indisponibilidade da descoberta UPnP, sem instalar VPN ou depender de relay. Portas fixas, nonce e concessões temporárias. Compatibilidade real do gateway ainda precisa ser testada.
+
+2.3 alpha 6: convites DP3 com até três rotas IPv4/IPv6 globais, seleção concorrente e uma tentativa adicional. IPv6 depende de conectividade e firewall dos dois lados. Host Internet habilita dual stack mediante consentimento. Chat IPv6/convite unificado ainda pendente.

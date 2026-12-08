@@ -114,8 +114,8 @@ if __name__ == '__main__':
 
 def quick_address(host,direct):
     if direct:
-        from .hosting import public_ip
-        return public_ip(host)
+        from .routes import public_address
+        return public_address(host)
     return private_ip(host)
 
 def quick_pair_command(host,direct=False):

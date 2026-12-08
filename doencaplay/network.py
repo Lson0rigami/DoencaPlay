@@ -50,8 +50,8 @@ def local_addresses():
 
 def check_host(value, direct=False):
     if direct:
-        from .hosting import public_ip
-        address = public_ip(value)
+        from .routes import public_address
+        address = public_address(value)
     else:
         address = streaming.private_ip(value)
     results = {}
