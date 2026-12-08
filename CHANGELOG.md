@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0a1 (alpha)
+- Interface por modo, ocultando ações de convidado quando se hospeda e vice-versa.
+- Colar e conectar com confirmação; troca de modo limpa endereço e convite para evitar compartilhar destino errado.
+- Indicador separado do processo do servidor, sem confundir com transmissão confirmada.
+- Teste gráfico ampliado.
+
 ## 1.7.0a1 (alpha)
 - Diagnóstico local de sessão gráfica, PipeWire, uinput e endereços de rede.
 - Correção do runner para biblioteca PipeWire ausente no teste real do Sunshine.

@@ -12,8 +12,8 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f'Doencaplay {__version__} Alpha')
-        self.geometry('780x760')
-        self.minsize(520, 490)
+        self.geometry('740x690')
+        self.minsize(700, 640)
         self.configure(bg='#11151d')
         style = ttk.Style(self)
         style.theme_use('clam')
@@ -33,15 +33,18 @@ class App(tk.Tk):
         self.stopping_host = None
         self.setup_continuation = None
         self.host_ready_pending = False
+        self.mode = None
+        self.server_status = tk.StringVar(value='Servidor fechado')
         frame = ttk.Frame(self, padding=24)
         frame.pack(fill='both', expand=True)
         ttk.Label(frame, text='Doencaplay', style='Title.TLabel').pack(anchor='w')
-        ttk.Label(frame, text=f'{__version__} • Jogue com amigos').pack(anchor='w', pady=(0, 16))
+        ttk.Label(frame, text=f'{__version__} • Jogue com amigos').pack(anchor='w', pady=(0, 12))
+        ttk.Label(frame,textvariable=self.server_status).pack(anchor='w',pady=(0,10))
         modes = ttk.Frame(frame)
         modes.pack(fill='x',pady=(0,12))
         ttk.Button(modes,text='Hospedar',command=lambda:self.show_mode('host')).pack(side='left',fill='x',expand=True,padx=(0,4))
         ttk.Button(modes,text='Jogar com amigo',command=lambda:self.show_mode('client')).pack(side='left',fill='x',expand=True,padx=(4,0))
-        setup = ttk.Frame(frame)
+        self.setup = setup = ttk.Frame(frame)
         setup.pack(fill='x', pady=(0, 10))
         ttk.Button(setup, text='Preparar componentes (opcional)', command=self.prepare_engine).pack(side='left')
         ttk.Label(setup, text='Também prepara ao abrir a primeira partida').pack(side='left', padx=8)
@@ -69,22 +72,30 @@ class App(tk.Tk):
         ttk.Entry(client, textvariable=self.host_ip).grid(row=0, column=1, sticky='ew', padx=8)
         ttk.Label(client, text='Aplicativo').grid(row=1, column=0, sticky='w', pady=7)
         ttk.Entry(client, textvariable=self.app_name).grid(row=1, column=1, sticky='ew', padx=8)
-        ttk.Button(client, text='Entrar', command=self.join).grid(row=2, column=0, sticky='ew')
-        ttk.Button(client, text='Abrir Moonlight / parear',
-                   command=lambda: self.ensure_engine('moonlight', lambda: self.launch('Moonlight', streaming.open_client))).grid(row=2, column=1, sticky='ew', padx=8)
+        self.join_button = ttk.Button(client, text='Entrar', command=self.join)
+        self.join_button.grid(row=2, column=0, sticky='ew')
+        self.pair_button = ttk.Button(client, text='Parear pela primeira vez',
+                   command=lambda: self.ensure_engine('moonlight', lambda: self.launch('Moonlight', streaming.open_client)))
+        self.pair_button.grid(row=2,column=1,sticky='ew',padx=8)
         ttk.Checkbutton(client,text='Internet direta (IPv4 público)',variable=self.direct).grid(row=3,column=0,columnspan=2,sticky='w',pady=(8,0))
         self.net = net = ttk.Frame(frame)
         net.pack(fill='x', pady=(9,0))
-        ttk.Button(net, text='Meus IPs', command=lambda: self.network_task('addresses', network.local_addresses)).pack(side='left')
+        self.ip_button=ttk.Button(net, text='Meus IPs', command=lambda: self.network_task('addresses', network.local_addresses))
+        self.ip_button.pack(side='left')
         ttk.Button(net, text='Verificar host', command=self.check_host).pack(side='left', padx=8)
         ttk.Button(net, text='Diagnóstico', command=lambda: self.network_task('doctor', doctor.report)).pack(side='left')
-        ttk.Button(net,text='Diagnóstico NAT',command=self.open_nat).pack(side='left',padx=6)
+        self.nat_button=ttk.Button(net,text='Diagnóstico NAT',command=self.open_nat)
+        self.nat_button.pack(side='left',padx=6)
         room = ttk.LabelFrame(frame, text='Convite manual • não substitui o pareamento', padding=12)
         room.pack(fill='x', pady=(12, 0))
         room.columnconfigure(0, weight=1)
         ttk.Entry(room, textvariable=self.invite_code).grid(row=0, column=0, columnspan=2, sticky='ew')
-        ttk.Button(room, text='Gerar e copiar', command=self.copy_invite).grid(row=1, column=0, sticky='ew', pady=(7,0))
-        ttk.Button(room, text='Carregar convite', command=self.load_invite).grid(row=1, column=1, sticky='ew', pady=(7,0), padx=(6,0))
+        self.copy_button=ttk.Button(room,text='Gerar e copiar',command=self.copy_invite)
+        self.copy_button.grid(row=1,column=0,sticky='ew',pady=(7,0))
+        self.load_button=ttk.Button(room,text='Carregar convite',command=self.load_invite)
+        self.load_button.grid(row=1,column=1,sticky='ew',pady=(7,0),padx=(6,0))
+        self.quick_button=ttk.Button(room,text='Colar e conectar',command=self.paste_and_join)
+        self.quick_button.grid(row=2,column=0,columnspan=2,sticky='ew',pady=(7,0))
         ttk.Label(frame, textvariable=self.status, wraplength=480).pack(anchor='w', pady=16)
         ttk.Label(frame, text='LAN ou conexão direta autorizada. Pareamento obrigatório.').pack(anchor='w')
         self.after(500, self.poll_processes)
@@ -185,11 +196,34 @@ class App(tk.Tk):
         except ValueError as exc:
             messagebox.showerror('Doencaplay', str(exc))
 
+    def paste_and_join(self):
+        try:
+            code=self.clipboard_get()
+            host,app,direct=invite.decode_any(code)
+        except (tk.TclError,ValueError):
+            messagebox.showerror('Doencaplay','Copie um convite válido do seu amigo.')
+            return
+        self.invite_code.set(code)
+        self.host_ip.set(host)
+        self.app_name.set(app)
+        self.direct.set(direct)
+        if messagebox.askyesno('Conectar',f'Entrar na partida {app} em {host}?'):
+            self.join()
+
     def show_mode(self,mode):
         if mode=='host' and not sys.platform.startswith('linux'):
             self.status.set('Hospedagem disponível no Linux nesta versão.')
             return
+        if self.mode is not None and self.mode!=mode:
+            self.host_ip.set('')
+            self.invite_code.set('')
+            self.app_name.set('Desktop')
+            self.direct.set(False)
+        self.mode=mode
         self.host_box.pack_forget()
+        for widget in (self.join_button,self.pair_button,self.load_button,self.quick_button):
+            widget.grid_remove() if mode=='host' else widget.grid()
+        self.copy_button.grid() if mode=='host' else self.copy_button.grid_remove()
         if mode=='host':
             self.host_box.pack(fill='x',pady=(0,12),before=self.client)
             self.client.configure(text='Endereço e aplicativo da partida')
@@ -446,6 +480,7 @@ class App(tk.Tk):
         self.after(150, self.poll_network)
 
     def poll_processes(self):
+        self.server_status.set('Processo do servidor ativo • transmissão não verificada' if self.managed_host_active() else 'Servidor fechado')
         for name, process in list(self.processes.items()):
             result = process.poll()
             if result is not None:

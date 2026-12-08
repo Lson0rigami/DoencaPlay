@@ -5,6 +5,11 @@ from doencaplay.invite import encode
 app = App()
 try:
     app.update()
+    app.show_mode('client')
+    assert app.mode == 'client'
+    assert not app.host_box.winfo_manager()
+    app.show_mode('host')
+    assert app.host_box.winfo_manager() == 'pack'
     app.invite_code.set(encode('100.64.42.1', 'Desktop'))
     app.load_invite()
     assert app.host_ip.get() == '100.64.42.1'

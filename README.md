@@ -1,4 +1,4 @@
-# Doencaplay — 1.7.0a1 (alpha de integração)
+# Doencaplay — 1.8.0a1 (alpha de integração)
 
 Launcher Linux-first para jogar pela rede com amigos. Experimental, sem conta central. Integra Sunshine e Moonlight instalados separadamente; não inclui um motor próprio de streaming.
 
