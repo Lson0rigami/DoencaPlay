@@ -222,6 +222,9 @@ class Lease:
 
 def prepare():
     data=nat.probe()
+    if data['local'] == data['public']:
+        # A public address assigned to the host needs no router lease.
+        return hosting.public_ip(data['local']), None
     try:
         router=discover(data['local'])
     except (OSError,ValueError,MappingError,http.client.HTTPException) as exc:
@@ -231,10 +234,15 @@ def prepare():
             return pcp.prepare(data)
         except (OSError,ValueError,MappingError) as pcp_error:
             raise MappingError(f'UPnP: {exc} | PCP: {pcp_error}') from pcp_error
+    wan = router.external().strip()
     try:
-        public=hosting.public_ip(router.external())
+        public=hosting.public_ip(wan)
     except ValueError as exc:
-        raise MappingError('Roteador sem IPv4 público: possível CGNAT ou NAT adicional.') from exc
+        try:
+            reason = nat.classify(data['public'], wan)
+        except ValueError:
+            reason = 'O roteador informou um IPv4 WAN inválido.'
+        raise MappingError(reason) from exc
     if public!=data['public']:
         raise MappingError('IPv4 do roteador difere do STUN: possível NAT adicional.')
     lease=Lease(router)

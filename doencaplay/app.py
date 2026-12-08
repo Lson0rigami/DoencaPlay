@@ -233,7 +233,7 @@ class App(tk.Tk):
         self.pair_button = ttk.Button(client, text='Parear pela primeira vez',
                    command=lambda: self.ensure_engine('moonlight', lambda: self.launch('Moonlight', streaming.open_client)))
         self.pair_button.grid(row=2,column=1,sticky='ew',padx=8)
-        ttk.Checkbutton(client,text='Internet direta (IPv4 público)',variable=self.direct).grid(row=3,column=0,columnspan=2,sticky='w',pady=(8,0))
+        ttk.Checkbutton(client,text='Internet direta (IPv4 ou IPv6 público)',variable=self.direct).grid(row=3,column=0,columnspan=2,sticky='w',pady=(8,0))
         self.net = net = ttk.Frame(self.advanced)
         net.pack(fill='x', pady=(9,0))
         self.ip_button=ttk.Button(net, text='Meus IPs', command=lambda: self.network_task('addresses', network.local_addresses))
@@ -349,7 +349,7 @@ class App(tk.Tk):
     def join(self):
         try:
             direct = self.direct.get()
-            address = hosting.public_ip(self.host_ip.get()) if direct else streaming.private_ip(self.host_ip.get())
+            address = streaming.quick_address(self.host_ip.get().strip(), direct)
             app = invite.validate_app(self.app_name.get())
         except ValueError as exc:
             messagebox.showerror('Doencaplay', str(exc))
@@ -394,16 +394,28 @@ class App(tk.Tk):
                 self.status.set('Sunshine ainda ativo. Encerre pelo aplicativo ou serviço; não foi forçado.')
 
     def copy_invite(self):
+        if self.network_busy or self.host_ready_pending:
+            self.status.set('Aguarde o fim da preparação para gerar o convite.')
+            return
         try:
             if self.direct.get():
                 process = self.processes.get('Sunshine')
                 if process is None or process.poll() is not None or not streaming.local_host_running():
                     raise ValueError('Abra o servidor Doencaplay antes de gerar convite direto.')
-                if not messagebox.askyesno('Convite público','Confirme que configurou sua rede para permitir a conexão do amigo, sem expor a porta administrativa 47990. O convite contém seu IP público e não é uma senha.'):
+                address = routes.public_address(self.host_ip.get().strip())
+                if ':' in address and not self.host_dual_stack:
+                    raise ValueError('Encerre o servidor e use Criar partida em outra casa para habilitar IPv6.')
+                if not messagebox.askyesno('Convite direto',f'Gerar convite para {address}? Use um endereço que já receba conexões de jogo. Mantenha a administração 47990 local.'):
                     return
-                code = invite.encode_direct(self.host_ip.get(),self.app_name.get())
+                code = invite.encode_routes([address], self.app_name.get())
             else:
                 code = invite.encode(self.host_ip.get(),self.app_name.get())
+            if self.managed_host_active():
+                self.issue_quick_invite(code)
+                self.simple_copy_button.state(['!disabled'])
+                self.room_info.set('Convite pronto. O amigo verificará o endereço informado.')
+                self.simple_copy()
+                return
             self.invite_code.set(code)
             self.clipboard_clear()
             self.clipboard_append(code)
@@ -497,6 +509,9 @@ class App(tk.Tk):
         if sys.platform=='win32' and not self.managed_host_active() and not messagebox.askyesno('Host Windows experimental','A captura, áudio e driver de controle virtual ainda precisam de teste no Windows físico. Continuar sem instalar drivers automaticamente?',parent=self):
             return
         self.room_code=None
+        self.room_descriptor=None
+        self.room_pin=None
+        self.invite_code.set('')
         self.simple_copy_button.state(['disabled'])
         self.room_info.set('Preparando partida...')
         self.open_server(on_ready=lambda:self.discover_room(kind),dual_stack=kind=='internet')
@@ -547,13 +562,20 @@ class App(tk.Tk):
             return
         self.room_v6=tuple(v6)
         candidates=([address] if address else [])+list(v6)
+        if not candidates:
+            self.host_ip.set('')
+            self.direct.set(False)
+            self.room_info.set(f'{warning} Nenhum IPv6 global detectado para o convite. '
+                               'Em casas diferentes, tente hospedar no outro PC ou peça um IPv4 público à operadora do host.')
+            self.status.set('Servidor em execução. Sem rota automática pela internet para gerar o convite.')
+            return
         self.host_ip.set(address or v6[0])
         self.direct.set(True)
         self.app_name.set('Desktop')
         self.issue_quick_invite(invite.encode_routes(candidates))
-        method=getattr(lease,'method','')
+        method=getattr(lease,'method','IPv4 público' if address else '')
         detail=' / '.join(x for x in (method,'IPv6' if v6 else '') if x)
-        self.room_info.set('Convite pronto • '+detail+'. O amigo verificará a rota disponível.'+(' IPv4 indisponível.' if warning else ''))
+        self.room_info.set('Convite pronto • '+detail+'. '+('O amigo precisa de IPv6 com acesso ao host.' if warning else 'O amigo verificará a rota disponível.'))
         self.simple_copy_button.state(['!disabled'])
         self.simple_copy()
 
@@ -616,8 +638,15 @@ class App(tk.Tk):
         host,app,direct,paired,ports=route
         if not host or not all(ports.values()):
             self.status.set('Não foi possível alcançar o host. Verifique NAT/firewall antes de parear.')
-            detail=('Nenhuma rota IPv4/IPv6 respondeu. Tente hospedar no outro computador; CGNAT ou firewall podem impedir a entrada.' if direct else 'Confirme que os dois computadores estão na mesma rede local e que o firewall permite o streaming.')
-            messagebox.showerror('Conexão indisponível','Seu amigo não está acessível nas portas de streaming. '+detail+' Não é necessário repetir a autorização.',parent=self)
+            if any(ports.values()):
+                reached = ', '.join(str(port) for port, ok in ports.items() if ok)
+                missing = ', '.join(str(port) for port, ok in ports.items() if not ok)
+                detail = f'Uma tentativa alcançou TCP {reached}. TCP {missing} não respondeu nessa tentativa.'
+            else:
+                detail = 'Nenhuma rota do convite respondeu em TCP 47989 ou 47984.'
+            advice = ('Use um convite novo do host. Se ele estiver usando IPv6, os dois PCs precisam de IPv6 e o firewall do host e do roteador deve permitir o jogo.'
+                      if direct else 'Confirme que os dois PCs estão na mesma rede privada e que o firewall do host permite o jogo.')
+            messagebox.showerror('Conexão indisponível', f'{detail}\n\n{advice}', parent=self)
             return
         self.host_ip.set(host)
         self.direct.set(direct)
@@ -876,7 +905,7 @@ class App(tk.Tk):
     def check_host(self):
         direct = self.direct.get()
         try:
-            address = hosting.public_ip(self.host_ip.get()) if direct else streaming.private_ip(self.host_ip.get())
+            address = streaming.quick_address(self.host_ip.get().strip(), direct)
         except ValueError as exc:
             messagebox.showerror('Doencaplay', str(exc))
             return

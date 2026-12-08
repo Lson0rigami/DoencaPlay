@@ -45,6 +45,8 @@ def classify(public, wan=''):
     if not wan.strip():
         return 'Sem IP WAN do roteador: não é possível distinguir NAT doméstico de CGNAT.'
     router=ipaddress.IPv4Address(wan.strip())
+    if router.is_unspecified:
+        return 'O roteador informou 0.0.0.0 como WAN. O IPv4 externo é desconhecido.'
     if router in ipaddress.IPv4Network('100.64.0.0/10'):
         return 'WAN na faixa compartilhada 100.64/10: forte indício de CGNAT.'
     if not router.is_global:

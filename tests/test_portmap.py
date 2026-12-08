@@ -17,6 +17,22 @@ class Router:
         del self.rows[p,n]
 
 class PortmapTests(unittest.TestCase):
+    def test_host_owns_public_ipv4(self):
+        with patch.object(portmap.nat, 'probe', return_value={'local': '8.8.8.8', 'public': '8.8.8.8'}), patch.object(portmap, 'discover') as discover:
+            self.assertEqual(portmap.prepare(), ('8.8.8.8', None))
+            discover.assert_not_called()
+
+    def test_wan_diagnosis_before_open(self):
+        router = Router()
+        for wan, reason in [('100.64.5.6', 'CGNAT'), ('192.168.1.2', 'NAT adicional'),
+                            ('0.0.0.0', 'desconhecido'), ('', 'Sem IP WAN'), ('invalid', 'inválido')]:
+            with self.subTest(wan=wan), patch.object(router, 'external', return_value=wan, create=True), \
+                    patch.object(portmap.nat, 'probe', return_value={'local': router.source, 'public': '8.8.8.8'}), \
+                    patch.object(portmap, 'discover', return_value=router):
+                with self.assertRaisesRegex(portmap.MappingError, reason):
+                    portmap.prepare()
+                self.assertFalse(router.rows)
+
     def test_temporary_rules_cleanup(self):
         r=Router()
         lease=portmap.Lease(r)

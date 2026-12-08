@@ -130,7 +130,7 @@ def startup_problem(code):
 
 def client_command(host, app):
     from .invite import validate_app
-    return streaming.engine_command('moonlight')+['stream',public_ip(host),validate_app(app)]
+    return streaming.engine_command('moonlight')+['stream',streaming.quick_address(host,True),validate_app(app)]
 
 def join(host, app):
     return external.popen(client_command(host,app))
