@@ -1,4 +1,4 @@
-# Doencaplay — 1.6.0a1 (alpha de integração)
+# Doencaplay — 1.7.0a1 (alpha de integração)
 
 Launcher Linux-first para jogar pela rede com amigos. Experimental, sem conta central. Integra Sunshine e Moonlight instalados separadamente; não inclui um motor próprio de streaming.
 
@@ -35,6 +35,8 @@ Ao abrir servidor ou conectar, o Doencaplay oferece preparar automaticamente o c
 O botão **Abrir servidor** inicia o motor com perfil próprio e permite conexões LAN ou internet direta quando o host é alcançável. Nenhuma VPS obrigatória, nenhuma abertura automática de portas. [Guia de hospedagem](docs/self-hosting.md).
 
 ## Guias
+
+- [Preparação do host e conexão direta](docs/host-readiness.md)
 
 - [Validação do motor oficial e diagnóstico direto](docs/engine-validation.md)
 

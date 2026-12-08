@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0a1 (alpha)
+- Diagnóstico local de sessão gráfica, PipeWire, uinput e endereços de rede.
+- Correção do runner para biblioteca PipeWire ausente no teste real do Sunshine.
+- Conexão direta continua condicionada à rede; sem abertura automática de portas.
+
 ## 1.6.0a1 (alpha)
 - Job de integração com Sunshine real para inicialização e API administrativa em tela virtual.
 - Diagnóstico TCP de host público com confirmação e modo AppImage sem FUSE.

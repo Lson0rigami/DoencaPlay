@@ -5,7 +5,7 @@ from tkinter import ttk, messagebox, simpledialog
 import webbrowser
 import threading
 import queue
-from . import __version__, streaming, invite, network, doctor, components, hosting, pairing, nat
+from . import __version__, streaming, invite, network, doctor, components, hosting, pairing, nat, readiness
 
 
 class App(tk.Tk):
@@ -61,6 +61,7 @@ class App(tk.Tk):
         host_tools.pack(fill='x',pady=(7,0))
         ttk.Button(host_tools,text='Criar acesso local',command=self.create_admin).pack(side='left')
         ttk.Button(host_tools,text='Convidados',command=self.open_guests).pack(side='left',padx=6)
+        ttk.Button(host_tools,text='Verificar PC',command=lambda:self.network_task('host-check',readiness.host_checks)).pack(side='left')
         self.client = client = ttk.LabelFrame(frame, text='Conectar • Windows / Linux', padding=12)
         client.pack(fill='x')
         client.columnconfigure(1, weight=1)
@@ -402,6 +403,9 @@ class App(tk.Tk):
                 continuation, self.setup_continuation = self.setup_continuation, None
                 if continuation:
                     continuation()
+            elif kind == 'host-check':
+                messagebox.showinfo('Preparação do host', '\n'.join(result['issues']) or 'Nenhum problema básico encontrado. Streaming ainda não verificado.')
+                self.status.set('Diagnóstico concluído; confira as recomendações.')
             elif kind == 'admin-created':
                 self.status.set('Acesso local criado. Agora aprove o PIN do amigo.' if result else 'Não foi possível criar o acesso. Confira a configuração local.')
             elif kind == 'guests':
