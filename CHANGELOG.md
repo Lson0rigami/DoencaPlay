@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0a3 (conexão direta automática)
+- UPnP IGD temporário sob consentimento, comparação de IPv4 WAN e STUN, sem administração, sem alterar regras conflitantes.
+- Renovação e limpeza das concessões próprias, tratamento de falhas e CGNAT.
+- Testes de conflito, rollback, segurança de URL e correção do mock KDE no CI Windows.
+- Não garante alcance externo nem atravessa CGNAT restritivo; relay continua experimental.
+
 ## 2.3.0a2 (dashboard do clube)
 - Menu lateral com foto, navegação, cartões e painel de controles.
 - Chat real integrado e layout adaptativo para janelas estreitas.

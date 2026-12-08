@@ -22,7 +22,7 @@ class VideoModes(unittest.TestCase):
             self.assertNotIn('encoder = software',path.read_text())
             self.assertNotIn('capture = kwin',path.read_text())
     def test_kde_uses_compatibility(self):
-        with patch.dict(os.environ,{'WAYLAND_DISPLAY':'wayland-1','XDG_CURRENT_DESKTOP':'KDE'},clear=True):
+        with patch.object(hosting.sys,'platform','linux'), patch.dict(os.environ,{'WAYLAND_DISPLAY':'wayland-1','XDG_CURRENT_DESKTOP':'KDE'},clear=True):
             self.assertEqual(hosting.recommended_video_mode(),'kwin-software')
     def test_preserve_existing_config(self):
         with tempfile.TemporaryDirectory() as tmp:

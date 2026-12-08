@@ -8,7 +8,7 @@ import threading
 import queue
 from . import __version__, streaming, invite, network, doctor, components, hosting, pairing, nat, readiness, chat
 from .chat_ui import ChatPanel
-from . import branding
+from . import branding, portmap
 
 
 class App(tk.Tk):
@@ -39,6 +39,7 @@ class App(tk.Tk):
         style.configure('Side.TLabel',background='#1d132e',foreground='#c9b8e5')
         style.configure('Section.TLabel',font=('TkDefaultFont',15,'bold'),foreground='#e9d6ff')
         style.configure('Nav.TButton',anchor='w',padding=(12,10))
+        self.mapping=None
         self.session_started=None
         self.session_elapsed=tk.StringVar(value='—')
         self.status = tk.StringVar(value='Pronto para hospedar ou conectar • preparação integrada')
@@ -354,6 +355,11 @@ class App(tk.Tk):
             return
         self.ensure_engine('moonlight', lambda: self.launch('Moonlight', lambda: hosting.join(address,app) if direct else streaming.open_client(address,app)))
 
+    def release_mapping(self):
+        lease,self.mapping=self.mapping,None
+        if lease:
+            threading.Thread(target=lease.release,daemon=False).start()
+
     def stop_host(self):
         process = self.processes.get('Sunshine')
         if process is None or process.poll() is not None:
@@ -365,6 +371,7 @@ class App(tk.Tk):
             return
         try:
             self.close_chat()
+            self.release_mapping()
             process.terminate()
             self.stopping_host = process
             self.status.set('Solicitando encerramento do Sunshine...')
@@ -475,7 +482,7 @@ class App(tk.Tk):
         if self.network_busy or self.host_ready_pending:
             return
         kind=self.connection_kind.get()
-        if kind=='internet' and not messagebox.askyesno('Criar partida','Descobrir seu IPv4 público via STUN? O convite não abre portas no roteador. A rede precisa permitir conexão direta; nunca exponha a administração.',parent=self):
+        if kind=='internet' and not messagebox.askyesno('Criar partida','Permitir que o Doencaplay tente abrir temporariamente apenas as portas de jogo no seu roteador? A administração fica local. As regras serão removidas ao encerrar; se a rede bloquear, será informado.',parent=self):
             return
         if sys.platform=='win32' and not self.managed_host_active() and not messagebox.askyesno('Host Windows experimental','A captura, áudio e driver de controle virtual ainda precisam de teste no Windows físico. Continuar sem instalar drivers automaticamente?',parent=self):
             return
@@ -487,14 +494,21 @@ class App(tk.Tk):
     def discover_room(self,kind):
         if not self.managed_host_active():
             return
-        self.network_task('room-address',lambda: (kind,nat.probe() if kind=='internet' else network.local_addresses()))
+        if kind=='internet' and self.mapping is not None and not self.mapping.error:
+            self.set_room_address(self.host_ip.get(),True)
+            return
+        self.release_mapping()
+        self.network_task('room-address',lambda: (kind,portmap.prepare() if kind=='internet' else network.local_addresses()))
 
     def room_address(self,result):
         kind,data=result
         if not self.managed_host_active():
+            if kind=='internet':
+                threading.Thread(target=data[1].release,daemon=False).start()
             return
         if kind=='internet':
-            self.set_room_address(hosting.public_ip(data['public']),True)
+            address,self.mapping=data
+            self.set_room_address(address,True)
             return
         if not data:
             self.room_info.set('Nenhum IPv4 privado encontrado. Confira sua rede.')
@@ -518,7 +532,7 @@ class App(tk.Tk):
         self.app_name.set('Desktop')
         self.room_code=invite.encode_direct(address) if direct else invite.encode(address)
         self.invite_code.set(self.room_code)
-        self.room_info.set('Convite pronto. Seu amigo ainda precisa conseguir alcançar a rede.' if direct else 'Convite pronto. Envie para o amigo conectado à mesma rede.')
+        self.room_info.set('Convite pronto. Roteador confirmou mapeamento; acesso externo ainda depende da rede do amigo.' if direct else 'Convite pronto. Envie para o amigo conectado à mesma rede.')
         self.simple_copy_button.state(['!disabled'])
         self.simple_copy()
 
@@ -831,7 +845,7 @@ class App(tk.Tk):
                 if kind in ('pair-list','pair-result'):
                     self.admin_session=None
                 if kind=='room-address':
-                    self.room_info.set('Não foi possível descobrir o endereço. Tente novamente ou abra as configurações avançadas.')
+                    self.room_info.set('Conexão automática indisponível: '+error+' Use LAN ou o modo direto manual se já tiver portas configuradas.')
                 if kind=='setup':
                     messagebox.showerror('Preparação do motor',error,parent=self)
             elif kind == 'setup':
@@ -887,6 +901,11 @@ class App(tk.Tk):
 
     def poll_processes(self):
         active=self.managed_host_active()
+        if self.mapping and self.mapping.error:
+            self.room_info.set('Mapeamento perdido: '+self.mapping.error)
+            self.room_code=None
+            self.simple_copy_button.state(['disabled'])
+            self.release_mapping()
         self.create_button.state(['disabled'] if self.network_busy or self.host_ready_pending else ['!disabled'])
         self.simple_join_button.state(['disabled'] if self.network_busy else ['!disabled'])
         self.approve_button.state(['!disabled'] if active and not self.network_busy else ['disabled'])
@@ -914,6 +933,7 @@ class App(tk.Tk):
                     del self.processes[name]
                     continue
                 if name == 'Sunshine':
+                    self.release_mapping()
                     self.room_code=None
                     self.room_info.set('Partida encerrada. Crie uma nova partida.')
                     self.simple_copy_button.state(['disabled'])
@@ -925,6 +945,9 @@ class App(tk.Tk):
         self.after(500, self.poll_processes)
 
     def close(self):
+        if self.network_busy:
+            self.status.set('Aguarde a operação de rede terminar para fechar com segurança.')
+            return
         if self.network_busy and self.setup_continuation is not None:
             if not messagebox.askyesno('Doencaplay','A preparação ainda não terminou. Fechar mesmo assim?'):
                 return
@@ -935,6 +958,7 @@ class App(tk.Tk):
                 return
             try:
                 self.close_chat()
+                self.release_mapping()
                 host.terminate()
                 self.status.set('Encerrando servidor...')
                 self.after(200,lambda: self.finish_close(host,25))
@@ -942,6 +966,7 @@ class App(tk.Tk):
                 messagebox.showerror('Doencaplay',str(exc))
             return
         self.close_chat()
+        self.release_mapping()
         self.destroy()
 
     def finish_close(self, host, retries):
