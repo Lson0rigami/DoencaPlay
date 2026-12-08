@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (alpha)
+- Empacotamento Python via pyproject, entrada python -m linkplay e comandos instaláveis.
+- Diagnóstico local sem privilégios e plano de aceitação física 0.6.
+- Documentação atualizada com limites explícitos.
+- Sem instalador autônomo ou otimização de encoder medida.
+
 ## 0.4.0 (alpha)
 - Convites manuais com endereço privado e nome do aplicativo.
 - Geração, cópia e carregamento na interface; confirmação manual antes de conectar.

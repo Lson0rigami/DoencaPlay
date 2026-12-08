@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "linkplay"
+dynamic = ["version"]
+description = "Linux-first remote gaming launcher (experimental alpha)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+controls-client = ["pygame==2.6.1"]
+controls-host = ["evdev>=1.7,<2; sys_platform == 'linux'"]
+
+[project.scripts]
+linkplay = "linkplay.app:main"
+linkplay-stream = "linkplay.streaming:main"
+linkplay-doctor = "linkplay.doctor:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "linkplay.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["linkplay*"]
