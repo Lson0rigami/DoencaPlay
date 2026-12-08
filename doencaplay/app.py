@@ -5,14 +5,14 @@ from tkinter import ttk, messagebox
 import webbrowser
 import threading
 import queue
-from . import __version__, streaming, invite, network, doctor, components
+from . import __version__, streaming, invite, network, doctor, components, hosting
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f'Doencaplay {__version__} Alpha')
-        self.geometry('740x720')
+        self.geometry('760x760')
         self.minsize(520, 490)
         self.configure(bg='#11151d')
         style = ttk.Style(self)
@@ -24,6 +24,7 @@ class App(tk.Tk):
         style.configure('Title.TLabel', font=('TkDefaultFont', 24, 'bold'))
         self.status = tk.StringVar(value='Experimental • motores externos necessários')
         self.host_ip = tk.StringVar()
+        self.direct = tk.BooleanVar(value=False)
         self.app_name = tk.StringVar(value='Desktop')
         self.invite_code = tk.StringVar()
         self.processes = {}
@@ -40,8 +41,8 @@ class App(tk.Tk):
         ttk.Label(setup, text='Download oficial, uma vez').pack(side='left', padx=8)
         host_box = ttk.LabelFrame(frame, text='Hospedar • Linux', padding=12)
         host_box.pack(fill='x', pady=(0, 12))
-        self.host_button = ttk.Button(host_box, text='Iniciar Sunshine',
-                       command=lambda: self.launch('Sunshine', streaming.start_host))
+        self.host_button = ttk.Button(host_box, text='Abrir servidor',
+                       command=lambda: self.launch('Sunshine', hosting.start))
         self.host_button.pack(side='left')
         if not sys.platform.startswith('linux'):
             self.host_button.state(['disabled'])
@@ -50,13 +51,14 @@ class App(tk.Tk):
         client = ttk.LabelFrame(frame, text='Conectar • Windows / Linux', padding=12)
         client.pack(fill='x')
         client.columnconfigure(1, weight=1)
-        ttk.Label(client, text='IP privado').grid(row=0, column=0, sticky='w')
+        ttk.Label(client, text='IP do host').grid(row=0, column=0, sticky='w')
         ttk.Entry(client, textvariable=self.host_ip).grid(row=0, column=1, sticky='ew', padx=8)
         ttk.Label(client, text='Aplicativo').grid(row=1, column=0, sticky='w', pady=7)
         ttk.Entry(client, textvariable=self.app_name).grid(row=1, column=1, sticky='ew', padx=8)
         ttk.Button(client, text='Entrar', command=self.join).grid(row=2, column=0, sticky='ew')
         ttk.Button(client, text='Abrir Moonlight / parear',
                    command=lambda: self.launch('Moonlight', streaming.open_client)).grid(row=2, column=1, sticky='ew', padx=8)
+        ttk.Checkbutton(client,text='Internet direta (IPv4 público)',variable=self.direct).grid(row=3,column=0,columnspan=2,sticky='w',pady=(8,0))
         net = ttk.Frame(frame)
         net.pack(fill='x', pady=(9,0))
         ttk.Button(net, text='Meus IPs', command=lambda: self.network_task('addresses', network.local_addresses)).pack(side='left')
@@ -69,7 +71,7 @@ class App(tk.Tk):
         ttk.Button(room, text='Gerar e copiar', command=self.copy_invite).grid(row=1, column=0, sticky='ew', pady=(7,0))
         ttk.Button(room, text='Carregar convite', command=self.load_invite).grid(row=1, column=1, sticky='ew', pady=(7,0), padx=(6,0))
         ttk.Label(frame, textvariable=self.status, wraplength=480).pack(anchor='w', pady=16)
-        ttk.Label(frame, text='Use uma rede privada. Qualidade e pareamento nos motores.').pack(anchor='w')
+        ttk.Label(frame, text='LAN ou conexão direta autorizada. Pareamento obrigatório.').pack(anchor='w')
         self.after(500, self.poll_processes)
         self.after(150, self.poll_network)
         self.protocol('WM_DELETE_WINDOW', self.close)
@@ -102,7 +104,8 @@ class App(tk.Tk):
 
     def join(self):
         try:
-            address = streaming.private_ip(self.host_ip.get())
+            direct = self.direct.get()
+            address = hosting.public_ip(self.host_ip.get()) if direct else streaming.private_ip(self.host_ip.get())
             app = invite.validate_app(self.app_name.get())
         except ValueError as exc:
             messagebox.showerror('Doencaplay', str(exc))
@@ -111,7 +114,9 @@ class App(tk.Tk):
         if process is not None and process.poll() is None:
             self.status.set('Moonlight já aberto. Conecte por ele ou feche-o e tente Entrar novamente.')
             return
-        self.launch('Moonlight', lambda: streaming.open_client(address, app))
+        if direct and not messagebox.askyesno('Conexão direta', f'Conectar ao IP público {address}? Confirme que é o endereço do seu amigo e que ele iniciou o servidor protegido.'):
+            return
+        self.launch('Moonlight', lambda: hosting.join(address,app) if direct else streaming.open_client(address,app))
 
     def stop_host(self):
         process = self.processes.get('Sunshine')
@@ -138,7 +143,15 @@ class App(tk.Tk):
 
     def copy_invite(self):
         try:
-            code = invite.encode(self.host_ip.get(), self.app_name.get())
+            if self.direct.get():
+                process = self.processes.get('Sunshine')
+                if process is None or process.poll() is not None or not streaming.local_host_running():
+                    raise ValueError('Abra o servidor Doencaplay antes de gerar convite direto.')
+                if not messagebox.askyesno('Convite público','Confirme que configurou sua rede para permitir a conexão do amigo, sem expor a porta administrativa 47990. O convite contém seu IP público e não é uma senha.'):
+                    return
+                code = invite.encode_direct(self.host_ip.get(),self.app_name.get())
+            else:
+                code = invite.encode(self.host_ip.get(),self.app_name.get())
             self.invite_code.set(code)
             self.clipboard_clear()
             self.clipboard_append(code)
@@ -148,7 +161,8 @@ class App(tk.Tk):
 
     def load_invite(self):
         try:
-            host, app = invite.decode(self.invite_code.get())
+            host, app, direct = invite.decode_any(self.invite_code.get())
+            self.direct.set(direct)
             self.host_ip.set(host)
             self.app_name.set(app)
             self.status.set('Convite carregado. Confira o endereço e clique em Entrar.')
@@ -178,6 +192,9 @@ class App(tk.Tk):
         threading.Thread(target=worker, daemon=True).start()
 
     def check_host(self):
+        if self.direct.get():
+            self.status.set('Use o pareamento no Moonlight para validar a conexão direta. O diagnóstico TCP atual é apenas para rede privada.')
+            return
         try:
             address = streaming.private_ip(self.host_ip.get())
         except ValueError as exc:
@@ -214,6 +231,7 @@ class App(tk.Tk):
                 for address, label in result:
                     def select(ip=address):
                         self.host_ip.set(ip)
+                        self.direct.set(False)
                         win.destroy()
                         self.status.set('IP preenchido. Gere o convite.')
                     ttk.Button(win,text=f'{address} — {label}',command=select).pack(fill='x',padx=12,pady=3)
@@ -231,10 +249,26 @@ class App(tk.Tk):
         self.after(500, self.poll_processes)
 
     def close(self):
-        if self.processes and not messagebox.askyesno('Doencaplay',
-                'Fechar somente o launcher? Os motores podem continuar abertos.'):
+        host = self.processes.get('Sunshine')
+        if host is not None and host.poll() is None:
+            if not messagebox.askyesno('Doencaplay','Encerrar a hospedagem e fechar o Doencaplay?'):
+                return
+            try:
+                host.terminate()
+                self.status.set('Encerrando servidor...')
+                self.after(200,lambda: self.finish_close(host,25))
+            except OSError as exc:
+                messagebox.showerror('Doencaplay',str(exc))
             return
         self.destroy()
+
+    def finish_close(self, host, retries):
+        if host.poll() is not None:
+            self.destroy()
+        elif retries:
+            self.after(200,lambda: self.finish_close(host,retries-1))
+        else:
+            self.status.set('Servidor ainda ativo. Encerre-o pelo aplicativo; a janela permanece aberta.')
 
 
 def main():

@@ -39,3 +39,32 @@ def decode(code):
         return private_ip(obj['host']), validate_app(obj['app'])
     except (ValueError, TypeError, UnicodeError, binascii.Error, RecursionError):
         raise ValueError('Convite Doencaplay inválido') from None
+
+
+DIRECT_PREFIX = 'DP2-'
+
+def encode_direct(host, app='Desktop'):
+    from .hosting import public_ip
+    payload = json.dumps({'host': public_ip(host), 'app': validate_app(app)},
+                         ensure_ascii=True,separators=(',',':')).encode()
+    code = DIRECT_PREFIX + base64.urlsafe_b64encode(payload).decode().rstrip('=')
+    if len(code)>MAX_CODE:
+        raise ValueError('Convite muito grande')
+    return code
+
+def decode_any(code):
+    code = code.strip()
+    if not code.startswith(DIRECT_PREFIX):
+        host, app = decode(code)
+        return host, app, False
+    from .hosting import public_ip
+    if len(code)>MAX_CODE:
+        raise ValueError('Convite direto inválido')
+    try:
+        data = code[len(DIRECT_PREFIX):]
+        obj = json.loads(base64.b64decode(data+'='*(-len(data)%4),altchars=b'-_',validate=True))
+        if not isinstance(obj,dict) or set(obj) != {'host','app'} or not isinstance(obj['host'],str):
+            raise ValueError()
+        return public_ip(obj['host']),validate_app(obj['app']),True
+    except (ValueError,TypeError,UnicodeError,binascii.Error,RecursionError):
+        raise ValueError('Convite direto inválido') from None

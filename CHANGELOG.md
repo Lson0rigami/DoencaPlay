@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0a1 (alpha)
+- Servidor de streaming hospedado pelo próprio PC, perfil separado com criptografia obrigatória e administração local.
+- Convites DP2 para IPv4 público, confirmação explícita, DP1 e LP1 preservados.
+- Encerramento do servidor ao fechar o launcher; sem abertura automática de portas.
+- Conexão direta condicionada a alcançabilidade; CGNAT e WAN ainda não validados.
+
 ## 1.1.0a1 (alpha)
 - Preparação integrada e consentida dos motores portáteis oficiais para Linux host e Windows cliente.
 - Versões fixadas, checagem de SHA-256, extração segura e armazenamento local.

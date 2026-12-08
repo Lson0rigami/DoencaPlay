@@ -1,0 +1,52 @@
+"""Self-hosted streaming profile, with no central service or automatic port forwarding."""
+import ipaddress
+import os
+from pathlib import Path
+import tempfile
+import sys
+from . import components, external, streaming
+
+REQUIRED = {'upnp':'disabled','origin_web_ui_allowed':'pc','wan_encryption_mode':'2',
+            'lan_encryption_mode':'2','address_family':'ipv4','port':'47989'}
+
+def public_ip(value):
+    ip = ipaddress.IPv4Address(value.strip())
+    if not ip.is_global or ip.is_multicast or ip.is_reserved:
+        raise ValueError('Informe um IPv4 público roteável, não o IP local ou CGNAT.')
+    return str(ip)
+
+def profile(directory=None):
+    directory = Path(directory) if directory is not None else components.root().parent / 'host'
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = directory / 'sunshine.conf'
+    existing = path.read_text(encoding='utf-8') if path.exists() else ''
+    # Keep unrelated settings in the Doencaplay profile, not in external Sunshine config.
+    lines = [line for line in existing.splitlines()
+             if line.split('=',1)[0].strip() not in REQUIRED]
+    lines.extend(f'{key} = {value}' for key,value in REQUIRED.items())
+    fd, tmp = tempfile.mkstemp(prefix='host-',dir=directory)
+    try:
+        with os.fdopen(fd,'w',encoding='utf-8') as out:
+            out.write('\n'.join(lines)+'\n')
+        os.replace(tmp,path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+    return path
+
+def start():
+    if not sys.platform.startswith('linux'):
+        raise RuntimeError('Hospedagem disponível no Linux nesta versão.')
+    if streaming.local_host_running():
+        raise RuntimeError('Já existe um servidor na porta 47990. Encerre-o antes de abrir o servidor Doencaplay.')
+    cmd = streaming.engine_command('sunshine')
+    if 'flatpak' in Path(cmd[0]).name:
+        raise RuntimeError('Use o motor preparado pelo Doencaplay ou Sunshine nativo; o perfil isolado ainda não suporta Flatpak.')
+    return external.popen(cmd+[str(profile())])
+
+def client_command(host, app):
+    from .invite import validate_app
+    return streaming.engine_command('moonlight')+['stream',public_ip(host),validate_app(app)]
+
+def join(host, app):
+    return external.popen(client_command(host,app))
