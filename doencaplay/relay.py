@@ -8,6 +8,7 @@ import re
 import shutil
 import sys
 import tarfile
+import zipfile
 import tempfile
 from urllib.request import Request, urlopen
 from . import components, external, streaming
@@ -21,35 +22,50 @@ SIZE = 14564595
 PORTS = (('tcp',47984),('tcp',47989),('tcp',48010),
          ('udp',47998),('udp',47999),('udp',48000))
 BIND_PORT = 7000
+WINDOWS_ASSET = 'frp_0.72.0_windows_amd64.zip'
+WINDOWS_SHA256 = '5197c1b69564089cdc229fc1260a0e25db1e722b1b7db45fe1542c3c43edf9ae'
+WINDOWS_SIZE = 14472216
 
 def install(directory=None):
-    if not sys.platform.startswith('linux') or components.platform.machine().lower() not in ('x86_64','amd64'):
-        raise ValueError('Relay experimental disponível somente em Linux x86_64.')
+    windows=sys.platform=='win32'
+    if not (windows or sys.platform.startswith('linux')) or components.platform.machine().lower() not in ('x86_64','amd64'):
+        raise ValueError('Relay experimental disponível somente em Linux/Windows x86_64.')
+    asset,expected,size=(WINDOWS_ASSET,WINDOWS_SHA256,WINDOWS_SIZE) if windows else (ASSET,SHA256,SIZE)
+    names=('frpc.exe',) if windows else ('frpc','frps')
     directory=Path(directory) if directory else components.root()/'relay'/TAG
-    if all((directory/n).is_file() for n in ('frpc','frps')):
+    if all((directory/n).is_file() for n in names):
         return directory
     directory.parent.mkdir(parents=True,exist_ok=True)
     if directory.exists():
         raise ValueError('Diretório de relay incompleto; não será sobrescrito.')
     with tempfile.TemporaryDirectory(dir=directory.parent) as tmp:
         tmp=Path(tmp)
-        archive=tmp/'frp.tar.gz'
+        archive=tmp/asset
         digest=hashlib.sha256()
         total=0
-        with urlopen(Request(URL,headers={'User-Agent':'Doencaplay'}),timeout=30,context=components.download_context()) as src, archive.open('wb') as out:
+        with urlopen(Request('https://github.com/fatedier/frp/releases/download/'+TAG+'/'+asset,headers={'User-Agent':'Doencaplay'}),timeout=30,context=components.download_context()) as src, archive.open('wb') as out:
             while True:
                 chunk=src.read(1024*1024)
                 if not chunk:
                     break
                 total+=len(chunk)
-                if total>SIZE:
+                if total>size:
                     raise ValueError('Download excedeu tamanho fixado.')
                 digest.update(chunk)
                 out.write(chunk)
-        if total!=SIZE or digest.hexdigest()!=SHA256:
+        if total!=size or digest.hexdigest()!=expected:
             raise ValueError('SHA-256 do relay divergente.')
         stage=tmp/'ready'
         stage.mkdir(mode=0o700)
+        if windows:
+            with zipfile.ZipFile(archive) as z:
+                member=z.getinfo('frp_0.72.0_windows_amd64/frpc.exe')
+                if member.is_dir() or not 0<member.file_size<=64*1024*1024:
+                    raise ValueError('Executável do relay inválido.')
+                with z.open(member) as source,(stage/'frpc.exe').open('xb') as out:
+                    shutil.copyfileobj(source,out)
+            stage.rename(directory)
+            return directory
         with tarfile.open(archive,'r:gz') as tar:
             for name in ('frpc','frps'):
                 member=tar.getmember('frp_0.72.0_linux_amd64/'+name)

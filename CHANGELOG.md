@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0a2 (rede privada e visual)
+- STCP/SUDP com chaves por sala e listeners locais, sem portas públicas de streaming no relay de laboratório.
+- Teste com três visitantes simultâneos, chave incorreta, ausência de portas públicas e recuperação após reinício do host de transporte.
+- Download fixado de frpc Windows e teste de execução.
+- Refinamento visual roxo, botões, contraste e navegação ativa.
+- Sem implantação pública ou streaming real pelo relay.
+
 ## 2.2.0a1 (laboratório de rede)
 - Base experimental de relay TCP/UDP com FRP oficial fixado, TLS e lista restrita de portas de streaming.
 - Teste real de transporte em loopback no CI, sem expor administração.
