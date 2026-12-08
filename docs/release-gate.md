@@ -1,6 +1,6 @@
 # Gate de estabilidade 2.0
 
-2.0.0rc1 é a candidata do Doencaplay integrado, não uma versão estável aprovada.
+2.0.0rc2 é a candidata do Doencaplay integrado, não uma versão estável aprovada.
 
 ## Testes obrigatórios
 - CI Linux/Windows, interface, dois namespaces de rede, builds portáteis, downloads oficiais e integridade dos pacotes.
@@ -11,6 +11,6 @@
 - Validar Wayland, AMD VA-API, /dev/uinput, bibliotecas e permissões do sistema.
 
 A 1.6 e a 1.7 falharam no job real-host-api por dependências ausentes no runner (PipeWire e EGL respectivamente). A RC1 acrescenta requisitos gráficos, mas não declara o teste aprovado antes da execução.
-A versão estável exige todos os testes acima no escopo suportado. Não promover automaticamente por número de versão.
+A RC1 falhou por libOpenGL.so.0 ausente; RC2 inclui libopengl0 e testa também a instalação real dos launchers em ambientes de CI. A versão estável exige todos os testes acima no escopo suportado. Não promover automaticamente por número de versão.
 
 Nenhuma VPS obrigatória. Os motores upstream são baixados pelo aplicativo quando necessários; não são redistribuídos neste ZIP. A instalação única não significa eliminar bibliotecas e drivers do sistema operacional. Sem assinatura de código ou garantia de acesso WAN em CGNAT.

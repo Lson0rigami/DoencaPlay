@@ -61,7 +61,26 @@ def start():
     # AppImage can extract and run without FUSE; avoid requiring a separate install.
     if cmd[0].lower().endswith('.appimage'):
         cmd = cmd + ['--appimage-extract-and-run'] if not os.access('/dev/fuse', os.R_OK | os.W_OK) else cmd
-    return external.popen(cmd+[str(profile())])
+    conf = profile()
+    # Keep the loader's stderr even when the launcher has no terminal.
+    log = conf.parent / 'startup.log'
+    with log.open('wb') as output:
+        return external.popen(cmd+[str(conf)], stdout=output, stderr=output)
+
+def startup_problem(code):
+    path = components.root().parent / 'host' / 'startup.log'
+    try:
+        with path.open('rb') as source:
+            source.seek(0, os.SEEK_END)
+            source.seek(max(0,source.tell()-16384))
+            tail = source.read().decode('utf-8',errors='replace')
+    except OSError:
+        tail = ''
+    import re
+    missing = sorted(set(re.findall(r'([A-Za-z0-9_.+-]+\.so(?:\.[0-9]+)*): cannot open shared object file',tail)))
+    if missing:
+        return 'Bibliotecas ausentes: '+', '.join(missing)+'. Confira Verificar PC e o log local.'
+    return f'Servidor encerrou (código {code}). Confira o log local em {path}.'
 
 def client_command(host, app):
     from .invite import validate_app

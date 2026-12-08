@@ -16,13 +16,21 @@ def main():
             # Virtual display only; the physical host uses its configured encoder.
             with path.open('a',encoding='utf-8') as out:
                 out.write('capture = x11\nencoder = software\n')
+            # Diagnose the actual executable before testing API behavior.
+            from doencaplay import external
+            command=components.command('sunshine')
+            version=external.run(command+['--version'],timeout=60)
+            if version.returncode!=0:
+                print(version.stderr.decode(errors='replace')[-4000:],flush=True)
+                raise RuntimeError(f'Engine version probe failed: {version.returncode}')
+            print('PASS: real executable loads its runtime libraries.',flush=True)
             process=hosting.start()
             try:
                 deadline=time.monotonic()+75
                 cert=path.parent/'credentials'/'cacert.pem'
                 while time.monotonic()<deadline:
                     if process.poll() is not None:
-                        raise RuntimeError(f'Sunshine exited: {process.returncode}')
+                        raise RuntimeError(hosting.startup_problem(process.returncode))
                     if cert.is_file() and streaming.local_host_running():
                         break
                     time.sleep(.5)

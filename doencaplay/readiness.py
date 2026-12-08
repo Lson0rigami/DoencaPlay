@@ -14,6 +14,9 @@ def host_checks():
         issues.append('Sem acesso a /dev/uinput: controles virtuais podem falhar.')
     if not ctypes.util.find_library('pipewire-0.3'):
         issues.append('Biblioteca PipeWire não encontrada. No Arch, confira o pacote libpipewire.')
+    for library,label in [('OpenGL','OpenGL (libOpenGL.so.0)'),('EGL','EGL (libEGL.so.1)')]:
+        if not ctypes.util.find_library(library):
+            issues.append(f'Biblioteca {label} não encontrada. No Arch, confira libglvnd.')
     addresses=network.local_addresses()
     if not addresses:
         issues.append('Nenhum IPv4 privado encontrado. Confira a rede.')

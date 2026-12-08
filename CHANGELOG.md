@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0rc2 (candidata)
+- Corrige libOpenGL ausente no runner, amplia bibliotecas gráficas e testa carregamento do motor real antes da API.
+- Captura stderr de inicialização e identifica bibliotecas ausentes; diagnóstico de EGL/OpenGL no host.
+- Origem local nas chamadas administrativas, sem desativar CSRF ou pinagem de certificado.
+- Testes do instalador em CI e regressão de certificado divergente.
+- Ainda depende de confirmação do CI e partida real.
+
 ## 2.0.0rc1 (candidata integrada)
 - Consolidação de hospedagem local, preparação de motores, PIN, convites, NAT e instalação única.
 - Verificação de integridade e conteúdo de pacotes no CI; requisitos EGL/OpenGL do runner.

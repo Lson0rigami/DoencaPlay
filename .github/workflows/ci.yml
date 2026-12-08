@@ -75,7 +75,31 @@ jobs:
       - run: python -m tools.package_portable ${{ matrix.platform }}
       - run: python -m tools.verify_package ${{ matrix.platform }}
       - if: runner.os == 'Linux'
-        run: bash -n install/linux-install.sh
+        run: |
+          bash -n install/linux-install.sh
+          cp install/linux-install.sh dist/Doencaplay/
+          testhome="$(mktemp -d)"
+          HOME="$testhome" bash dist/Doencaplay/linux-install.sh
+          test -s "$testhome/.local/share/applications/doencaplay.desktop"
+          executable="$(find "$testhome/.local/share/Doencaplay/releases" -maxdepth 2 -name Doencaplay -type f -print -quit)"
+          test -x "$executable"
+          timeout 30s xvfb-run -a "$executable" --self-test "$testhome/installed-version.txt"
+          test "$(cat "$testhome/installed-version.txt")" = "$(python -c 'from doencaplay import __version__; print(__version__)')"
+          rm -rf -- "$testhome"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Copy-Item install/windows-install.ps1 dist/Doencaplay/
+          & ./dist/Doencaplay/windows-install.ps1
+          $programs = [Environment]::GetFolderPath('Programs')
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut((Join-Path $programs 'Doencaplay.lnk'))
+          if (!(Test-Path -LiteralPath $shortcut.TargetPath)) { throw "Installed executable missing" }
+          $result = Join-Path $PWD "installed-result.txt"
+          $process = Start-Process -FilePath $shortcut.TargetPath -ArgumentList "--self-test", ('"' + $result + '"') -PassThru
+          if (!$process.WaitForExit(30000)) { $process.Kill(); throw "Installed self-test timed out" }
+          if ($process.ExitCode -ne 0 -or !(Test-Path $result)) { throw "Installed self-test failed" }
+          if ((Get-Content $result -Raw).Trim() -ne (python -c "from doencaplay import __version__; print(__version__)").Trim()) { throw "Installed version mismatch" }
       - uses: actions/upload-artifact@v4
         with:
           name: Doencaplay-${{ matrix.platform }}-portable
@@ -103,7 +127,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth pulseaudio libpipewire-0.3-0 libva2 libva-drm2 libva-x11-2 libdrm2 libnuma1 libxcb1 libegl1 libgl1 libglx-mesa0 libegl-mesa0 libgbm1 libx11-6 libxrandr2 libxi6 libxtst6 libxfixes3 libxdamage1 libxinerama1 libxss1 libwayland-client0 libopus0 libcap2 libevdev2 libudev1
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth pulseaudio libpipewire-0.3-0 libva2 libva-drm2 libva-x11-2 libdrm2 libnuma1 libxcb1 libegl1 libopengl0 libgl1 libglx-mesa0 libegl-mesa0 libgbm1 libx11-6 libxrandr2 libxi6 libxtst6 libxfixes3 libxdamage1 libxinerama1 libxss1 libwayland-client0 libopus0 libcap2 libevdev2 libudev1 libnotify4 libayatana-appindicator3-1 libxkbcommon0 libxcb-shm0 libxcb-dri3-0 libxcb-present0
       - run: |
           pulseaudio --start --exit-idle-time=-1
           timeout 240s xvfb-run -a -s "-screen 0 1280x720x24" python -m tools.real_host_probe

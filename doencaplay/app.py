@@ -354,7 +354,7 @@ class App(tk.Tk):
     def wait_for_host(self, process, retries):
         if process.poll() is not None:
             self.host_ready_pending = False
-            self.status.set('Servidor encerrou. Confira o diagnóstico e o log do motor.')
+            self.status.set(hosting.startup_problem(process.returncode))
         elif streaming.local_host_running():
             self.host_ready_pending = False
             self.status.set('Porta local do servidor respondeu. Configure/PIN e gere o convite. Vídeo ainda não confirmado.')
@@ -484,7 +484,7 @@ class App(tk.Tk):
         for name, process in list(self.processes.items()):
             result = process.poll()
             if result is not None:
-                self.status.set(f'{name} encerrado (código {result}).')
+                self.status.set(hosting.startup_problem(result) if name == 'Sunshine' and result != 0 else f'{name} encerrado (código {result}).')
                 del self.processes[name]
         self.after(500, self.poll_processes)
 

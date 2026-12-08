@@ -29,7 +29,7 @@ def request(username, password, method='GET', payload=None, *, path='/api/pin', 
         conn.connect()
         if not hmac.compare_digest(conn.sock.getpeercert(binary_form=True),expected):
             raise ValueError('Certificado do servidor não corresponde ao perfil Doencaplay.')
-        headers = {'Content-Type':'application/json'}
+        headers = {'Content-Type':'application/json', 'Origin':'https://127.0.0.1:47990'}
         if not initial:
             auth = base64.b64encode(f'{username}:{password}'.encode()).decode('ascii')
             headers['Authorization'] = 'Basic '+auth
