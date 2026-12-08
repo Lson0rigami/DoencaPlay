@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0rc7 (compatibilidade de vídeo)
+- Seletor de captura e encoder; KDE Wayland sugere KWin + CPU H.264 para evitar Vulkan/VA-API durante o diagnóstico.
+- Substituição sem duplicatas das opções gerenciadas, preservação de permissões e mensagens de crash.
+- Teste do motor real no CI utiliza o perfil explícito X11 + software; Vega/Wayland físico ainda pendente.
+
 ## 2.0.0rc6 (correção HTTPS)
 - Carrega o repositório CA do Linux explicitamente; mantém verificação de certificados, hostname e SHA-256.
 - CI testa download real de motores pelo executável PyInstaller em Linux e Windows.

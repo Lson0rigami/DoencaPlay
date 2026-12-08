@@ -33,6 +33,7 @@ class App(tk.Tk):
         self.direct = tk.BooleanVar(value=False)
         self.remote_mouse = tk.BooleanVar(value=False)
         self.remote_keyboard = tk.BooleanVar(value=False)
+        self.video_mode = tk.StringVar(value=hosting.VIDEO_LABELS[hosting.recommended_video_mode()])
         self.app_name = tk.StringVar(value='Desktop')
         self.invite_code = tk.StringVar()
         self.processes = {}
@@ -102,6 +103,11 @@ class App(tk.Tk):
         self.keyboard_toggle=ttk.Checkbutton(self.input_controls,text='Teclado remoto',variable=self.remote_keyboard)
         self.keyboard_toggle.pack(side='left')
         ttk.Label(self.input_controls,text='Controles de jogo sempre habilitados').pack(side='left',padx=10)
+        video_row=ttk.Frame(host_box)
+        video_row.pack(fill='x',pady=(7,0))
+        ttk.Label(video_row,text='Modo de vídeo').pack(side='left',padx=(0,8))
+        self.video_selector=ttk.Combobox(video_row,textvariable=self.video_mode,values=list(hosting.VIDEO_LABELS.values()),state='readonly',width=39)
+        self.video_selector.pack(side='left',fill='x',expand=True)
         self.client = client = ttk.LabelFrame(frame, text='Conectar • Windows / Linux', padding=12)
         client.pack(fill='x')
         client.columnconfigure(1, weight=1)
@@ -443,10 +449,14 @@ class App(tk.Tk):
             self.status.set('Servidor já ativo. Pare-o para mudar permissões.')
             return
         mouse,keyboard=self.remote_mouse.get(),self.remote_keyboard.get()
+        video_mode=next((key for key,label in hosting.VIDEO_LABELS.items() if label==self.video_mode.get()),'preserve')
+        if video_mode=='x11-software' and __import__('os').environ.get('WAYLAND_DISPLAY'):
+            messagebox.showinfo('Modo X11','Encerre a sessão Wayland e entre em uma sessão X11 real antes de usar este modo.')
+            return
         if (mouse or keyboard) and not messagebox.askyesno('Permissões da partida','Mouse/teclado remotos permitem aos convidados pareados interagir com seu desktop, inclusive fora do jogo. Ativar nesta hospedagem?'):
             return
         def launch_host():
-            self.launch('Sunshine',lambda:hosting.start(mouse=mouse,keyboard=keyboard))
+            self.launch('Sunshine',lambda:hosting.start(mouse=mouse,keyboard=keyboard,video_mode=video_mode))
             process = self.processes.get('Sunshine')
             if process is not None and process.poll() is None and not self.host_ready_pending:
                 self.host_ready_pending = True
@@ -591,6 +601,7 @@ class App(tk.Tk):
 
     def poll_processes(self):
         active=self.managed_host_active()
+        self.video_selector.configure(state='disabled' if active or self.host_ready_pending or self.network_busy else 'readonly')
         for toggle in (self.mouse_toggle,self.keyboard_toggle):
             toggle.state(['disabled'] if active or self.host_ready_pending else ['!disabled'])
         self.server_status.set('Processo do servidor ativo • transmissão não verificada' if active else 'Servidor fechado')

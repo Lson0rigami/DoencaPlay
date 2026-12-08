@@ -12,10 +12,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='doencaplay-engine-') as tmp:
         with patch.dict(os.environ,{'XDG_DATA_HOME':tmp,'XDG_CONFIG_HOME':str(Path(tmp)/'config'),'APPIMAGE_EXTRACT_AND_RUN':'1'}):
             components.install('sunshine')
-            path=hosting.profile()
-            # Virtual display only; the physical host uses its configured encoder.
-            with path.open('a',encoding='utf-8') as out:
-                out.write('capture = x11\nencoder = software\n')
+            path=hosting.profile(video_mode='x11-software')
             # Diagnose the actual executable before testing API behavior.
             from doencaplay import external
             command=components.command('sunshine')
@@ -24,7 +21,7 @@ def main():
                 print(version.stderr.decode(errors='replace')[-4000:],flush=True)
                 raise RuntimeError(f'Engine version probe failed: {version.returncode}')
             print('PASS: real executable loads its runtime libraries.',flush=True)
-            process=hosting.start()
+            process=hosting.start(video_mode='x11-software')
             try:
                 deadline=time.monotonic()+75
                 cert=path.parent/'credentials'/'cacert.pem'

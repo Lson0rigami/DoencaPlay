@@ -16,7 +16,32 @@ def public_ip(value):
         raise ValueError('Informe um IPv4 público roteável, não o IP local ou CGNAT.')
     return str(ip)
 
-def profile(directory=None, *, mouse=False, keyboard=False):
+VIDEO_MODES = {
+    'kwin-software': {'capture':'kwin','encoder':'software','hevc_mode':'1','av1_mode':'1','sw_preset':'ultrafast'},
+    'kwin-vaapi': {'capture':'kwin','encoder':'vaapi','hevc_mode':'1','av1_mode':'1'},
+    'portal-software': {'capture':'portal','encoder':'software','hevc_mode':'1','av1_mode':'1','sw_preset':'ultrafast'},
+    'x11-software': {'capture':'x11','encoder':'software','hevc_mode':'1','av1_mode':'1','sw_preset':'ultrafast'},
+}
+VIDEO_KEYS = {'capture','encoder','hevc_mode','av1_mode','sw_preset'}
+VIDEO_LABELS = {
+    'preserve':'Manter configuração atual',
+    'kwin-software':'KDE Wayland • Compatibilidade (CPU)',
+    'kwin-vaapi':'KDE Wayland • AMD/Intel (VA-API)',
+    'portal-software':'Wayland • Portal (CPU)',
+    'x11-software':'X11 • Compatibilidade (CPU)',
+    'automatic':'Automático (todos os encoders)',
+}
+
+def recommended_video_mode():
+    if os.environ.get('WAYLAND_DISPLAY') and 'kde' in os.environ.get('XDG_CURRENT_DESKTOP','').lower():
+        return 'kwin-software'
+    if os.environ.get('WAYLAND_DISPLAY'):
+        return 'portal-software'
+    return 'preserve'
+
+def profile(directory=None, *, mouse=False, keyboard=False, video_mode='preserve'):
+    if video_mode not in VIDEO_LABELS:
+        raise ValueError('Modo de vídeo inválido.')
     directory = Path(directory) if directory is not None else components.root().parent / 'host'
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     directory = directory.resolve()
@@ -29,6 +54,7 @@ def profile(directory=None, *, mouse=False, keyboard=False):
     settings.update(mouse='enabled' if mouse else 'disabled',
                     keyboard='enabled' if keyboard else 'disabled',
                     controller='enabled', sunshine_name='Doencaplay')
+    settings.update(VIDEO_MODES.get(video_mode,{}))
     apps = directory / 'apps.json'
     if not apps.exists():
         import json
@@ -40,8 +66,11 @@ def profile(directory=None, *, mouse=False, keyboard=False):
     path = directory / 'sunshine.conf'
     existing = path.read_text(encoding='utf-8') if path.exists() else ''
     # Keep unrelated settings in the Doencaplay profile, not in external Sunshine config.
+    managed_keys=set(settings)
+    if video_mode!='preserve':
+        managed_keys.update(VIDEO_KEYS)
     lines = [line for line in existing.splitlines()
-             if line.split('=',1)[0].strip() not in settings]
+             if line.split('=',1)[0].strip() not in managed_keys]
     lines.extend(f'{key} = {value}' for key,value in settings.items())
     fd, tmp = tempfile.mkstemp(prefix='host-',dir=directory)
     try:
@@ -53,7 +82,7 @@ def profile(directory=None, *, mouse=False, keyboard=False):
             os.unlink(tmp)
     return path
 
-def start(*, mouse=False, keyboard=False):
+def start(*, mouse=False, keyboard=False, video_mode='preserve'):
     if not sys.platform.startswith('linux'):
         raise RuntimeError('Hospedagem disponível no Linux nesta versão.')
     if streaming.local_host_running():
@@ -64,7 +93,7 @@ def start(*, mouse=False, keyboard=False):
     # AppImage can extract and run without FUSE; avoid requiring a separate install.
     if cmd[0].lower().endswith('.appimage'):
         cmd = cmd + ['--appimage-extract-and-run'] if not os.access('/dev/fuse', os.R_OK | os.W_OK) else cmd
-    conf = profile(mouse=mouse,keyboard=keyboard)
+    conf = profile(mouse=mouse,keyboard=keyboard,video_mode=video_mode)
     # Keep the loader's stderr even when the launcher has no terminal.
     log = conf.parent / 'startup.log'
     with log.open('wb') as output:
@@ -83,6 +112,8 @@ def startup_problem(code):
     missing = sorted(set(re.findall(r'([A-Za-z0-9_.+-]+\.so(?:\.[0-9]+)*): cannot open shared object file',tail)))
     if missing:
         return 'Bibliotecas ausentes: '+', '.join(missing)+'. Confira Verificar PC e o log local.'
+    if code in (139,-11):
+        return f'Motor travou (segmentation fault). Tente outro modo de vídeo em Hospedar. Log: {path}'
     return f'Servidor encerrou (código {code}). Confira o log local em {path}.'
 
 def client_command(host, app):
