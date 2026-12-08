@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.0a3 (teste de redes isoladas)
+- Cinco namespaces, host inacessível diretamente, três visitantes e troca TCP/UDP pelo relay privado.
+- Teste CI exclusivo em runner descartável; sem provisionamento público, nem promessa de conexão universal.
+
 ## 2.2.0a2 (rede privada e visual)
 - STCP/SUDP com chaves por sala e listeners locais, sem portas públicas de streaming no relay de laboratório.
 - Teste com três visitantes simultâneos, chave incorreta, ausência de portas públicas e recuperação após reinício do host de transporte.

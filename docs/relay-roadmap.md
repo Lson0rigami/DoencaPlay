@@ -16,3 +16,7 @@ Referências: https://gofrp.org/en/docs/features/tcp-udp/ ; https://gofrp.org/en
 
 ## 2.2 alpha 2
 STCP/SUDP substituem a exposição direta de portas no laboratório privado. O relay aceita conexões de saída dos dois lados; os visitantes escutam apenas em loopback. Chaves aleatórias por sala; TLS validado; sem porta administrativa. O teste executa três processos visitantes e seis trocas TCP/UDP concorrentes, rejeita chave incorreta e repete após reiniciar o processo host. Windows baixa e verifica frpc.exe e executa --version. O teste é em loopback, não em NAT real nem em Moonlight. O token de infraestrutura ainda é compartilhado entre clientes de laboratório: não distribuir esse token a usuários finais. Provisionamento individual, isolamento multiusuário, integração do ciclo de vida, limites de abuso e teste Sunshine/Moonlight são pré-requisitos para produção. Não há endpoint público ativo.
+
+
+## 2.2 alpha 3
+Novo laboratório com cinco namespaces de rede Linux: relay, host e três convidados. Cada cliente tem somente uma interface ponto a ponto para o relay e nenhuma rota para o host remoto; o roteamento IP do relay está desligado. O teste verifica que não existe rota direta e exige respostas TCP e UDP autenticadas pelo túnel para todos os convidados. Isso modela uma situação sem alcance direto, não reproduz operadoras, CGNAT real, desempenho de internet nem o protocolo de streaming inteiro. Nenhum serviço público é provisionado pelo CI.

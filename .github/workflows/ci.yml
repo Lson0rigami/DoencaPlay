@@ -173,3 +173,14 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m tools.verify_relay_windows
+
+  relay-isolated-networks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y iproute2
+      - run: sudo -n "$(which python)" -m tools.isolated_relay_probe
