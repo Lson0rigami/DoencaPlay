@@ -1,0 +1,95 @@
+"""Launch separately installed streaming engines, without changing their settings."""
+import argparse
+import ipaddress
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import webbrowser
+
+SUNSHINE_UI = 'https://localhost:47990'
+SUNSHINE_FLATPAK = 'dev.lizardbyte.app.Sunshine'
+MOONLIGHT_FLATPAK = 'com.moonlight_stream.Moonlight'
+
+
+def private_ip(value):
+    ip = ipaddress.IPv4Address(value.strip())
+    networks = tuple(map(ipaddress.IPv4Network, ('100.64.0.0/10', '10.0.0.0/8',
+                     '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8')))
+    if not any(ip in network for network in networks):
+        raise ValueError('Use o IPv4 privado do host (Tailscale ou LAN).')
+    return str(ip)
+
+
+def engine_command(name):
+    if name not in ('sunshine', 'moonlight'):
+        raise ValueError('Motor desconhecido')
+    candidates = ('sunshine',) if name == 'sunshine' else ('moonlight', 'moonlight-qt', 'Moonlight.exe')
+    for executable in candidates:
+        path = shutil.which(executable)
+        if path:
+            return [path]
+    if sys.platform == 'win32' and name == 'moonlight':
+        for env in ('ProgramFiles', 'ProgramFiles(x86)'):
+            root = os.environ.get(env)
+            if root:
+                path = Path(root) / 'Moonlight Game Streaming' / 'Moonlight.exe'
+                if path.is_file():
+                    return [str(path)]
+    if sys.platform.startswith('linux'):
+        flatpak = shutil.which('flatpak')
+        app_id = SUNSHINE_FLATPAK if name == 'sunshine' else MOONLIGHT_FLATPAK
+        if flatpak:
+            try:
+                result = subprocess.run([flatpak, 'info', app_id], capture_output=True, timeout=3)
+                if result.returncode == 0:
+                    return [flatpak, 'run', app_id]
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+    raise FileNotFoundError(f'Instale {name} ou adicione seu executável ao PATH.')
+
+
+def stream_command(host, app='Desktop'):
+    host = private_ip(host)
+    if not app.strip() or app.startswith('-') or len(app) > 128 or any(ord(c) < 32 for c in app):
+        raise ValueError('Nome de aplicativo inválido')
+    return engine_command('moonlight') + ['stream', host, app]
+
+
+def start_host():
+    if not sys.platform.startswith('linux'):
+        raise RuntimeError('Host oficialmente planejado para Linux nesta alpha.')
+    return subprocess.Popen(engine_command('sunshine'), shell=False)
+
+
+def open_client(host=None, app='Desktop'):
+    cmd = stream_command(host, app) if host else engine_command('moonlight')
+    return subprocess.Popen(cmd, shell=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description='LinkPlay: Sunshine / Moonlight')
+    subs = parser.add_subparsers(dest='command', required=True)
+    subs.add_parser('host')
+    subs.add_parser('configure')
+    join = subs.add_parser('join')
+    join.add_argument('host', nargs='?')
+    join.add_argument('--app', default='Desktop')
+    args = parser.parse_args()
+    try:
+        if args.command == 'configure':
+            webbrowser.open(SUNSHINE_UI)
+            return
+        process = start_host() if args.command == 'host' else open_client(args.host, args.app)
+        try:
+            return process.wait()
+        except KeyboardInterrupt:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=5)
+    except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
+        parser.exit(1, f'LinkPlay: {exc}\n')
+
+if __name__ == '__main__':
+    sys.exit(main())
