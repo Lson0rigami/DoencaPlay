@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0a1 (laboratório de rede)
+- Base experimental de relay TCP/UDP com FRP oficial fixado, TLS e lista restrita de portas de streaming.
+- Teste real de transporte em loopback no CI, sem expor administração.
+- Nenhuma infraestrutura pública implantada, nenhum fallback GUI ainda; NAT traversal e streaming real pendentes.
+
 ## 2.1.0rc2 (refinamento do fluxo)
 - Autoriza uma única solicitação diretamente pelo PIN; mantém seleção se houver várias.
 - Limpa estado de pareamento ao alterar convite e estado de sala ao encerrar servidor.

@@ -1,4 +1,4 @@
-# Doencaplay — 2.1.0rc2
+# Doencaplay — 2.2.0a1
 
 Jogue com amigos: host Linux, convidado Windows. O próprio computador hospeda o streaming e o chat. Sunshine e Moonlight são motores oficiais preparados pelo aplicativo quando necessários, não uma instalação manual obrigatória. A conexão direta exige rede alcançável; não há VPS obrigatória nem solução universal de CGNAT.
 
@@ -35,3 +35,6 @@ RC7: seleção explícita de captura/encoder e modo de compatibilidade KDE Wayla
 
 ## Fluxo simples
 [Guia de conexão 2.1](docs/simple-play.md): criar partida, copiar convite, entrar, PIN na primeira vez. Configurações avançadas separadas. Internet direta ainda exige caminho alcançável.
+
+## Rede autônoma (em desenvolvimento)
+[Plano e laboratório de relay](docs/relay-roadmap.md). O transporte FRP experimental não está habilitado na interface, nem há endpoint público implantado. Para o teste físico, use a versão 2.1 RC2.

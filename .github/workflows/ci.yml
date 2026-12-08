@@ -143,3 +143,13 @@ jobs:
       - run: |
           pulseaudio --start --exit-idle-time=-1
           timeout 240s xvfb-run -a -s "-screen 0 1280x720x24" python -m tools.real_host_probe
+
+  relay-transport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m tools.relay_probe
