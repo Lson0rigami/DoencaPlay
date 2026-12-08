@@ -40,6 +40,7 @@ class App(tk.Tk):
         style.configure('Section.TLabel',font=('TkDefaultFont',15,'bold'),foreground='#e9d6ff')
         style.configure('Nav.TButton',anchor='w',padding=(12,10))
         self.mapping=None
+        self.mapping_cleanup=None
         self.session_started=None
         self.session_elapsed=tk.StringVar(value='—')
         self.status = tk.StringVar(value='Pronto para hospedar ou conectar • preparação integrada')
@@ -358,7 +359,8 @@ class App(tk.Tk):
     def release_mapping(self):
         lease,self.mapping=self.mapping,None
         if lease:
-            threading.Thread(target=lease.release,daemon=False).start()
+            self.mapping_cleanup=threading.Thread(target=lease.release,daemon=False)
+            self.mapping_cleanup.start()
 
     def stop_host(self):
         process = self.processes.get('Sunshine')
@@ -495,10 +497,15 @@ class App(tk.Tk):
         if not self.managed_host_active():
             return
         if kind=='internet' and self.mapping is not None and not self.mapping.error:
-            self.set_room_address(self.host_ip.get(),True)
+            self.set_room_address(self.mapping.public,True)
             return
         self.release_mapping()
-        self.network_task('room-address',lambda: (kind,portmap.prepare() if kind=='internet' else network.local_addresses()))
+        cleanup=self.mapping_cleanup
+        def discover():
+            if cleanup:
+                cleanup.join()
+            return kind,portmap.prepare() if kind=='internet' else network.local_addresses()
+        self.network_task('room-address',discover)
 
     def room_address(self,result):
         kind,data=result
@@ -948,10 +955,6 @@ class App(tk.Tk):
         if self.network_busy:
             self.status.set('Aguarde a operação de rede terminar para fechar com segurança.')
             return
-        if self.network_busy and self.setup_continuation is not None:
-            if not messagebox.askyesno('Doencaplay','A preparação ainda não terminou. Fechar mesmo assim?'):
-                return
-            self.setup_continuation = None
         host = self.processes.get('Sunshine')
         if host is not None and host.poll() is None:
             if not messagebox.askyesno('Doencaplay','Encerrar a hospedagem e fechar o Doencaplay?'):

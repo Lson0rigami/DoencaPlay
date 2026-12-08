@@ -144,6 +144,7 @@ class Lease:
         self.router=router
         self.label='Doencaplay-'+secrets.token_hex(8)
         self.owned=[]
+        self.borrowed=[]
         self.stop=threading.Event()
         self.error=None
         self.thread=None
@@ -163,6 +164,10 @@ class Lease:
                     missing.append((proto,port))
                 elif row[0]!=self.router.source or row[1]!=port or not row[3]:
                     raise MappingError(f'Porta {port}/{proto} já pertence a outra regra.')
+                elif row[4]!=0:
+                    raise MappingError(f'Porta {port}/{proto} tem uma concessão temporária de outro serviço. Aguarde expirar.')
+                else:
+                    self.borrowed.append((proto,port))
             for proto,port in missing:
                 if self.stop.is_set():
                     raise MappingError('Partida encerrada.')
@@ -183,6 +188,10 @@ class Lease:
     def renew(self):
         while not self.stop.wait(LEASE/3):
             try:
+                for proto,port in self.borrowed:
+                    row=self.router.lookup(proto,port)
+                    if row is None or row[0]!=self.router.source or row[1]!=port or not row[3] or row[4]!=0:
+                        raise MappingError('Regra preexistente deixou de estar disponível.')
                 for proto,port in self.owned:
                     if self.stop.is_set():
                         return
@@ -220,5 +229,6 @@ def prepare():
     if public!=data['public']:
         raise MappingError('IPv4 do roteador difere do STUN: possível NAT adicional.')
     lease=Lease(router)
+    lease.public=public
     lease.open()
     return public,lease

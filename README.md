@@ -1,4 +1,4 @@
-# Doencaplay — 2.3.0a3
+# Doencaplay — 2.3.0a4
 
 Jogue com amigos: host Linux, convidado Windows. O próprio computador hospeda o streaming e o chat. Sunshine e Moonlight são motores oficiais preparados pelo aplicativo quando necessários, não uma instalação manual obrigatória. A conexão direta exige rede alcançável; não há VPS obrigatória nem solução universal de CGNAT.
 
@@ -48,3 +48,5 @@ RC7: seleção explícita de captura/encoder e modo de compatibilidade KDE Wayla
 Interface roxa com menu lateral, chat integrado, painel de controles e status real da sessão: [guia visual](docs/interface.md).
 
 2.3 alpha 3: tentativa automática de mapeamento UPnP temporário com confirmação, comparação WAN/STUN, proteção das regras existentes e limpeza ao encerrar. CGNAT sem rota de entrada continua exigindo alternativa. Nenhum relay obrigatório.
+
+[Conexão direta automática](docs/direct-connection.md): verificação UPnP temporária, sem relay obrigatório; teste SOAP local e proteção de regras existentes.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0a4 (refinamento do mapeamento)
+- Teste real de HTTP/SOAP contra roteador simulado, validação de XML.
+- Não empresta concessões temporárias de outros serviços; monitora regras estáticas preexistentes.
+- Evita disputa entre liberação e criação de concessões, guarda IP da sessão.
+- Roteador e partida física ainda pendentes.
+
 ## 2.3.0a3 (conexão direta automática)
 - UPnP IGD temporário sob consentimento, comparação de IPv4 WAN e STUN, sem administração, sem alterar regras conflitantes.
 - Renovação e limpeza das concessões próprias, tratamento de falhas e CGNAT.
