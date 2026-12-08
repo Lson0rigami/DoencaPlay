@@ -5,13 +5,10 @@ import tkinter as tk
 from tkinter import ttk
 from .chat import clean
 
-class ChatWindow(tk.Toplevel):
+class ChatPanel(ttk.Frame):
     def __init__(self,parent,client,name):
         super().__init__(parent)
-        self.title('Doencaplay | Chat da partida')
-        self.geometry('460x530')
-        self.minsize(350,380)
-        self.configure(bg='#171321')
+        self.configure(style='Card.TFrame')
         self.client=client
         self.name=name
         self.jobs=queue.Queue(maxsize=12)
@@ -19,28 +16,26 @@ class ChatWindow(tk.Toplevel):
         self.stop=threading.Event()
         self.last=[]
         self.status=tk.StringVar(value='Conectando ao chat...')
-        ttk.Label(self,text='CHAT DA PARTIDA',style='Title.TLabel').pack(anchor='w',padx=16,pady=(16,4))
-        ttk.Label(self,textvariable=self.status,wraplength=410).pack(anchor='w',padx=16,pady=(0,10))
+        ttk.Label(self,textvariable=self.status,wraplength=230).pack(anchor='w',padx=4,pady=(0,8))
         panel=ttk.Frame(self)
-        panel.pack(fill='both',expand=True,padx=16)
+        panel.pack(fill='both',expand=True,padx=4)
         scroll=ttk.Scrollbar(panel)
         scroll.pack(side='right',fill='y')
         self.history=tk.Text(panel,bg='#21182e',fg='#e9dff7',insertbackground='white',wrap='word',
-                             relief='flat',padx=10,pady=10,state='disabled',yscrollcommand=scroll.set)
+                             relief='flat',width=24,height=9,padx=8,pady=8,state='disabled',yscrollcommand=scroll.set)
         self.history.pack(side='left',fill='both',expand=True)
         scroll.config(command=self.history.yview)
         self.history.tag_config('host',foreground='#d5b4ff')
         self.history.tag_config('guest',foreground='#b8a6da')
-        bottom=ttk.Frame(self,padding=16)
+        bottom=ttk.Frame(self,padding=4)
         bottom.pack(fill='x')
         self.message=tk.StringVar()
         entry=ttk.Entry(bottom,textvariable=self.message)
         entry.pack(side='left',fill='x',expand=True)
         entry.bind('<Return>',lambda event:self.send())
         ttk.Button(bottom,text='Enviar',style='Accent.TButton',command=self.send).pack(side='right',padx=(8,0))
-        self.protocol('WM_DELETE_WINDOW',self.close)
         threading.Thread(target=self.worker,daemon=True).start()
-        self.after(200,self.poll)
+        self.poll_id=self.after(200,self.poll)
     def emit(self,event):
         try:
             self.results.put_nowait(event)
@@ -97,4 +92,5 @@ class ChatWindow(tk.Toplevel):
             self.after(200,self.poll)
     def close(self):
         self.stop.set()
+        self.after_cancel(self.poll_id)
         self.destroy()

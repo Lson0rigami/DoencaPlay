@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0a2 (dashboard do clube)
+- Menu lateral com foto, navegação, cartões e painel de controles.
+- Chat real integrado e layout adaptativo para janelas estreitas.
+- Barra inferior com estado real do processo e tempo de hospedagem; sem métricas fictícias.
+- Smoke test de layout compacto e amplo. Rede autônoma pública ainda pendente.
+
 ## 2.3.0a1 (multiplataforma)
 - Hospedagem Windows experimental e cliente Linux com componentes oficiais fixados.
 - Seleção de vídeo por sistema, perfil Windows DDX/software e checagem do binário real Windows no CI.

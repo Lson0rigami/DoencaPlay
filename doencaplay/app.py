@@ -1,12 +1,13 @@
 """Doencaplay desktop launcher and optional self-hosted text chat."""
 import sys
+import time
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 import webbrowser
 import threading
 import queue
 from . import __version__, streaming, invite, network, doctor, components, hosting, pairing, nat, readiness, chat
-from .chat_ui import ChatWindow
+from .chat_ui import ChatPanel
 from . import branding
 
 
@@ -14,8 +15,8 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f'Doencaplay {__version__}')
-        self.geometry(f'{min(850,self.winfo_screenwidth()-40)}x{min(790,self.winfo_screenheight()-110)}')
-        self.minsize(620, 420)
+        self.geometry(f'{min(1180,self.winfo_screenwidth()-40)}x{min(820,self.winfo_screenheight()-110)}')
+        self.minsize(720, 460)
         self.configure(bg='#130f1e')
         style = ttk.Style(self)
         style.theme_use('clam')
@@ -34,6 +35,12 @@ class App(tk.Tk):
         style.configure('Nav.TButton',padding=(14,11))
         style.configure('TLabelframe',background='#130f1e',bordercolor='#413051',lightcolor='#413051',darkcolor='#413051',borderwidth=1)
         style.configure('TLabelframe.Label',foreground='#c8a8f0')
+        style.configure('Side.TFrame',background='#1d132e')
+        style.configure('Side.TLabel',background='#1d132e',foreground='#c9b8e5')
+        style.configure('Section.TLabel',font=('TkDefaultFont',15,'bold'),foreground='#e9d6ff')
+        style.configure('Nav.TButton',anchor='w',padding=(12,10))
+        self.session_started=None
+        self.session_elapsed=tk.StringVar(value='—')
         self.status = tk.StringVar(value='Pronto para hospedar ou conectar • preparação integrada')
         self.host_ip = tk.StringVar()
         self.direct = tk.BooleanVar(value=False)
@@ -52,12 +59,41 @@ class App(tk.Tk):
         self.chat_server = None
         self.chat_windows = []
         self.server_status = tk.StringVar(value='Servidor fechado')
-        statusbar=ttk.Frame(self,padding=(16,8))
-        statusbar.pack(side='top',fill='x')
-        ttk.Label(statusbar,textvariable=self.server_status,style='Status.TLabel').pack(anchor='w')
-        ttk.Label(statusbar,textvariable=self.status,wraplength=580).pack(anchor='w')
+        shell=ttk.Frame(self)
+        shell.pack(fill='both',expand=True)
+        sidebar=ttk.Frame(shell,style='Side.TFrame',padding=12,width=184)
+        sidebar.pack(side='left',fill='y')
+        sidebar.pack_propagate(False)
+        self.sidebar=sidebar
+        self.club_photo=branding.photo(self)
+        ttk.Label(sidebar,image=self.club_photo,style='Side.TLabel').pack(pady=(8,6))
+        ttk.Label(sidebar,text='Clube da Doença',style='Side.TLabel',font=('TkDefaultFont',12,'bold')).pack(pady=(0,4))
+        ttk.Label(sidebar,text=__version__,style='Side.TLabel').pack(pady=(0,14))
+        self.iconphoto(True,self.club_photo)
+        self.side_buttons={}
+        for label,action in (
+            ('Início',self.go_home),
+            ('Hospedar',lambda:self.go_mode('host')),
+            ('Jogar com amigo',lambda:self.go_mode('client')),
+            ('Chat',self.go_chat),
+            ('Controles',self.go_controls),
+            ('Configurações',self.go_settings),
+            ('Sobre',lambda:messagebox.showinfo('Doencaplay','Clube da Doença • '+__version__+'\nHost e cliente Linux/Windows. Rede autônoma em laboratório.',parent=self))):
+            button=ttk.Button(sidebar,text=label,style='Nav.TButton',command=action)
+            button.pack(fill='x',pady=3)
+            self.side_buttons[label]=button
+        ttk.Label(sidebar,text='Uma partida.\nQuatro amigos.',style='Side.TLabel',justify='left').pack(side='bottom',anchor='w',pady=8)
+        main=ttk.Frame(shell)
+        main.pack(side='left',fill='both',expand=True)
+        statusbar=ttk.Frame(main,padding=(14,10),style='Card.TFrame')
+        statusbar.pack(side='bottom',fill='x',padx=12,pady=(0,10))
+        stats=ttk.Frame(statusbar,style='Card.TFrame')
+        stats.pack(fill='x')
+        ttk.Label(stats,textvariable=self.server_status,style='Card.TLabel',font=('TkDefaultFont',10,'bold')).pack(side='left')
+        ttk.Label(stats,textvariable=self.session_elapsed,style='Card.TLabel').pack(side='right')
+        ttk.Label(statusbar,textvariable=self.status,style='Card.TLabel',wraplength=540).pack(anchor='w',pady=(5,0))
         self.busy_bar=ttk.Progressbar(statusbar,mode='indeterminate')
-        body=ttk.Frame(self)
+        body=ttk.Frame(main)
         body.pack(fill='both',expand=True)
         canvas=tk.Canvas(body,bg='#130f1e',highlightthickness=0)
         scrollbar=ttk.Scrollbar(body,orient='vertical',command=canvas.yview)
@@ -68,22 +104,45 @@ class App(tk.Tk):
         item=canvas.create_window((0,0),window=frame,anchor='nw')
         frame.bind('<Configure>',lambda event:canvas.configure(scrollregion=canvas.bbox('all')))
         canvas.bind('<Configure>',lambda event:canvas.itemconfigure(item,width=event.width))
+        def wheel(event):
+            if getattr(event,'num',0) in (4,5):
+                delta=-1 if event.num==4 else 1
+            else:
+                delta=-int(event.delta/120)
+            canvas.yview_scroll(delta,'units')
+        canvas.bind('<MouseWheel>',wheel)
+        canvas.bind('<Button-4>',wheel)
+        canvas.bind('<Button-5>',wheel)
         self.scroll_canvas=canvas
-        header=ttk.Frame(frame)
-        header.pack(fill='x',pady=(0,12))
-        self.club_photo=branding.photo(self)
-        ttk.Label(header,image=self.club_photo).pack(side='right',padx=(12,0))
-        ttk.Label(header,text='Doencaplay',style='Title.TLabel').pack(anchor='w')
-        ttk.Label(header,text='Clube da Doença • '+__version__).pack(anchor='w',pady=(4,0))
-        ttk.Label(header,text='Uma partida. Quatro amigos.',style='Muted.TLabel').pack(anchor='w',pady=(5,0))
-        self.iconphoto(True,self.club_photo)
-        modes = ttk.Frame(frame)
+        header=ttk.Frame(frame,padding=(2,4,2,10))
+        header.pack(fill='x',pady=(0,4))
+        ttk.Label(header,text='Doencaplay  ▷',style='Title.TLabel').pack(anchor='w')
+        ttk.Label(header,text='Seu clube. Sua partida. Seus amigos.',style='Muted.TLabel').pack(anchor='w',pady=(4,0))
+        modes=ttk.Frame(frame)
         modes.pack(fill='x',pady=(0,12))
-        self.host_nav=ttk.Button(modes,text='Hospedar',style='Nav.TButton',command=lambda:self.show_mode('host'))
-        self.host_nav.pack(side='left',fill='x',expand=True,padx=(0,4))
-        self.client_nav=ttk.Button(modes,text='Jogar com amigo',style='Nav.TButton',command=lambda:self.show_mode('client'))
-        self.client_nav.pack(side='left',fill='x',expand=True,padx=(4,0))
-        self.simple_host=ttk.LabelFrame(frame,text='Sua partida',padding=14)
+        self.host_nav=ttk.Button(modes,text='Hospedar\nCrie uma partida no seu PC',style='Nav.TButton',command=lambda:self.go_mode('host'))
+        self.host_nav.pack(side='left',fill='both',expand=True,padx=(0,4))
+        self.client_nav=ttk.Button(modes,text='Jogar com amigo\nEntre usando um convite',style='Nav.TButton',command=lambda:self.go_mode('client'))
+        self.client_nav.pack(side='left',fill='both',expand=True,padx=(4,0))
+        self.dashboard=ttk.Frame(frame)
+        self.dashboard.pack(fill='x')
+        self.dashboard.columnconfigure(0,weight=3)
+        self.dashboard.columnconfigure(1,weight=2)
+        self.game_column=ttk.Frame(self.dashboard)
+        self.game_column.grid(row=0,column=0,sticky='nsew',padx=(0,8))
+        self.chat_column=ttk.Frame(self.dashboard,style='Card.TFrame',padding=12)
+        self.chat_column.grid(row=0,column=1,sticky='nsew')
+        ttk.Label(self.chat_column,text='Chat da sessão',style='Card.TLabel',font=('TkDefaultFont',13,'bold')).pack(anchor='w',pady=(0,8))
+        self.chat_slot=ttk.Frame(self.chat_column,style='Card.TFrame')
+        self.chat_slot.pack(fill='both',expand=True)
+        self.chat_hint=ttk.Label(self.chat_slot,text='Nenhuma sala de chat aberta.\nAs mensagens aparecem aqui durante a partida.',style='Card.TLabel',wraplength=240,justify='left')
+        self.chat_hint.pack(anchor='w',pady=12)
+        self.home_chat_button=ttk.Button(self.chat_column,text='Abrir chat',command=self.home_chat_action)
+        self.home_chat_button.pack(fill='x',pady=(8,0))
+        self.home_chat_close=ttk.Button(self.chat_column,text='Encerrar chat',command=self.close_chat)
+        self.home_chat_close.pack(fill='x',pady=(5,0))
+        self.dashboard.bind('<Configure>',self.reflow_dashboard)
+        self.simple_host=ttk.LabelFrame(self.game_column,text='Sua partida',padding=14)
         ttk.Label(self.simple_host,text='Onde seus amigos estão?').pack(anchor='w')
         self.connection_kind=tk.StringVar(value='internet')
         ttk.Radiobutton(self.simple_host,text='Em outra casa (internet)',variable=self.connection_kind,value='internet').pack(anchor='w')
@@ -99,7 +158,7 @@ class App(tk.Tk):
         self.approve_button=ttk.Button(actions,text='Autorizar amigo (PIN)',command=self.open_pairing)
         self.approve_button.pack(side='left',fill='x',expand=True)
         ttk.Button(actions,text='Encerrar partida',command=self.stop_host).pack(side='left',fill='x',expand=True,padx=(6,0))
-        self.simple_client=ttk.LabelFrame(frame,text='Entrar na partida',padding=14)
+        self.simple_client=ttk.LabelFrame(self.game_column,text='Entrar na partida',padding=14)
         ttk.Label(self.simple_client,text='Cole o convite recebido do seu amigo.').pack(anchor='w')
         ttk.Entry(self.simple_client,textvariable=self.invite_code).pack(fill='x',pady=8)
         self.already_paired=tk.BooleanVar(value=False)
@@ -108,7 +167,14 @@ class App(tk.Tk):
         self.simple_join_button=ttk.Button(self.simple_client,text='Entrar',style='Accent.TButton',command=self.simple_join)
         self.simple_join_button.pack(fill='x',pady=8)
         ttk.Label(self.simple_client,text='Na primeira vez, envie o PIN exibido ao host. Depois de aprovado, feche a tela de pareamento, marque a opção acima e clique em Entrar.',wraplength=510).pack(anchor='w')
-        self.advanced_button=ttk.Button(frame,text='Configurações e chat',command=self.toggle_advanced)
+        self.control_card=ttk.LabelFrame(self.game_column,text='Controles',padding=10)
+        self.control_card.pack(fill='x',pady=(9,0))
+        self.home_mouse=ttk.Checkbutton(self.control_card,text='Mouse remoto',variable=self.remote_mouse)
+        self.home_mouse.pack(anchor='w')
+        self.home_keyboard=ttk.Checkbutton(self.control_card,text='Teclado remoto',variable=self.remote_keyboard)
+        self.home_keyboard.pack(anchor='w')
+        ttk.Label(self.control_card,text='Gamepads habilitados. Permissões antes de hospedar.',style='Muted.TLabel',wraplength=250).pack(anchor='w',pady=(6,0))
+        self.advanced_button=ttk.Button(frame,text='Configurações avançadas',command=self.toggle_advanced)
         self.advanced_button.pack(fill='x',pady=10)
         self.advanced=ttk.Frame(frame)
         self.admin_session=None
@@ -216,7 +282,10 @@ class App(tk.Tk):
             self.status.set('Convite de chat copiado. Envie em privado, separado do convite de jogo.')
             if not any(w.winfo_exists() for w in self.chat_windows):
                 client=chat.Client('127.0.0.1',self.chat_server.room.host_token,self.chat_server.fingerprint)
-                self.chat_windows.append(ChatWindow(self,client,'Host'))
+                self.chat_hint.pack_forget()
+                panel=ChatPanel(self.chat_slot,client,'Host')
+                panel.pack(fill='both',expand=True)
+                self.chat_windows.append(panel)
         except (OSError,ValueError,RuntimeError) as exc:
             messagebox.showerror('Chat',str(exc))
 
@@ -236,7 +305,10 @@ class App(tk.Tk):
             if self.chat_windows:
                 messagebox.showinfo('Chat','Feche o chat atual antes de entrar em outro.')
                 return
-            self.chat_windows.append(ChatWindow(self,chat.Client(host,token,fp),name))
+            self.chat_hint.pack_forget()
+            panel=ChatPanel(self.chat_slot,chat.Client(host,token,fp),name)
+            panel.pack(fill='both',expand=True)
+            self.chat_windows.append(panel)
         except (ValueError,OSError) as exc:
             messagebox.showerror('Chat',str(exc))
 
@@ -245,6 +317,7 @@ class App(tk.Tk):
             if win.winfo_exists():
                 win.close()
         self.chat_windows=[]
+        self.chat_hint.pack(anchor='w',pady=12)
         server,self.chat_server=self.chat_server,None
         if server:
             threading.Thread(target=server.close,daemon=True).start()
@@ -346,6 +419,49 @@ class App(tk.Tk):
         self.direct.set(direct)
         if messagebox.askyesno('Conectar',f'Entrar na partida {app} em {host}?'):
             self.join()
+
+    def reflow_dashboard(self,event):
+        wide=event.width>=760
+        if wide:
+            self.game_column.grid(row=0,column=0,sticky='nsew',padx=(0,8))
+            self.chat_column.grid(row=0,column=1,sticky='nsew',pady=0)
+        else:
+            self.game_column.grid(row=0,column=0,columnspan=2,sticky='ew',padx=0)
+            self.chat_column.grid(row=1,column=0,columnspan=2,sticky='ew',pady=(10,0))
+            return
+        self.game_column.grid_configure(columnspan=1)
+        self.chat_column.grid_configure(columnspan=1)
+
+    def go_home(self):
+        if self.advanced.winfo_manager():
+            self.toggle_advanced()
+        self.scroll_canvas.yview_moveto(0)
+
+    def go_mode(self,mode):
+        self.show_mode(mode)
+        self.go_home()
+
+    def go_settings(self):
+        if not self.advanced.winfo_manager():
+            self.toggle_advanced()
+        self.update_idletasks()
+        self.scroll_canvas.yview_moveto(1)
+
+    def go_controls(self):
+        self.show_mode('host')
+        self.go_home()
+
+    def go_chat(self):
+        self.go_home()
+        if self.dashboard.winfo_width()<760:
+            self.update_idletasks()
+            self.scroll_canvas.yview_moveto(1)
+
+    def home_chat_action(self):
+        if self.mode=='host':
+            self.open_host_chat()
+        else:
+            self.join_chat()
 
     def toggle_advanced(self):
         if self.advanced.winfo_manager():
@@ -467,7 +583,13 @@ class App(tk.Tk):
         self.client_nav.configure(style='Accent.TButton' if mode=='client' else 'Nav.TButton')
         self.simple_host.pack_forget()
         self.simple_client.pack_forget()
-        (self.simple_host if mode=='host' else self.simple_client).pack(fill='x',before=self.advanced_button,pady=(0,4))
+        (self.simple_host if mode=='host' else self.simple_client).pack(fill='x',pady=(0,4))
+        self.home_chat_button.configure(text='Abrir chat / copiar convite' if mode=='host' else 'Entrar no chat')
+        self.control_card.pack_forget()
+        if mode=='host':
+            self.control_card.pack(fill='x',pady=(9,0))
+        else:
+            self.control_card.pack_forget()
         self.chat_host_button.state(['!disabled'] if mode=='host' else ['disabled'])
         self.host_box.pack_forget()
         for widget in (self.join_button,self.pair_button,self.load_button,self.quick_button):
@@ -772,9 +894,17 @@ class App(tk.Tk):
             self.simple_copy_button.state(['disabled'])
             self.admin_session=None
         self.video_selector.configure(state='disabled' if active or self.host_ready_pending or self.network_busy else 'readonly')
-        for toggle in (self.mouse_toggle,self.keyboard_toggle):
+        for toggle in (self.mouse_toggle,self.keyboard_toggle,self.home_mouse,self.home_keyboard):
             toggle.state(['disabled'] if active or self.host_ready_pending else ['!disabled'])
-        self.server_status.set('Processo do servidor ativo • transmissão não verificada' if active else 'Servidor fechado')
+        if active:
+            if self.session_started is None:
+                self.session_started=time.monotonic()
+            seconds=int(time.monotonic()-self.session_started)
+            self.session_elapsed.set(f'{seconds//3600:02}:{seconds//60%60:02}:{seconds%60:02}')
+        else:
+            self.session_started=None
+            self.session_elapsed.set('—')
+        self.server_status.set('Servidor em execução' if active else 'Servidor fechado')
         for name, process in list(self.processes.items()):
             result = process.poll()
             if result is not None:

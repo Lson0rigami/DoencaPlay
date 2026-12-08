@@ -5,6 +5,14 @@ from doencaplay.invite import encode
 app = App()
 try:
     app.update()
+    assert app.sidebar.winfo_manager()=='pack'
+    assert app.chat_column.winfo_manager()=='grid'
+    app.geometry('760x500')
+    app.update()
+    assert int(app.chat_column.grid_info()['row'])==1
+    app.geometry('1180x780')
+    app.update()
+    assert int(app.chat_column.grid_info()['row'])==0
     assert not app.advanced.winfo_manager()
     assert app.simple_host.winfo_manager() == 'pack'
     app.toggle_advanced()
