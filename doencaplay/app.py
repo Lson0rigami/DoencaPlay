@@ -539,7 +539,8 @@ class App(tk.Tk):
         self.app_name.set('Desktop')
         self.room_code=invite.encode_direct(address) if direct else invite.encode(address)
         self.invite_code.set(self.room_code)
-        self.room_info.set('Convite pronto. Roteador confirmou mapeamento; acesso externo ainda depende da rede do amigo.' if direct else 'Convite pronto. Envie para o amigo conectado à mesma rede.')
+        method=getattr(self.mapping,'method','direto')
+        self.room_info.set(f'Convite pronto • {method}. Acesso externo será verificado pelo amigo.' if direct else 'Convite pronto. Envie para o amigo conectado à mesma rede.')
         self.simple_copy_button.state(['!disabled'])
         self.simple_copy()
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0a5 (PCP)
+- Fallback PCP MAP após falha de descoberta UPnP, com nonce, PREFER_FAILURE e concessões temporárias.
+- Testes do formato binário, respostas divergentes, rollback e limites do fallback.
+- Não contorna CGNAT restritivo; não habilita NAT-PMP sem propriedade de concessões.
+
 ## 2.3.0a4 (refinamento do mapeamento)
 - Teste real de HTTP/SOAP contra roteador simulado, validação de XML.
 - Não empresta concessões temporárias de outros serviços; monitora regras estáticas preexistentes.

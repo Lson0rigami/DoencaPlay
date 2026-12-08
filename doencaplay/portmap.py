@@ -140,6 +140,7 @@ def discover(source):
     raise MappingError('Nenhum roteador UPnP compatível encontrado nesta rede.')
 
 class Lease:
+    method='UPnP'
     def __init__(self,router):
         self.router=router
         self.label='Doencaplay-'+secrets.token_hex(8)
@@ -221,7 +222,15 @@ class Lease:
 
 def prepare():
     data=nat.probe()
-    router=discover(data['local'])
+    try:
+        router=discover(data['local'])
+    except (OSError,ValueError,MappingError,http.client.HTTPException) as exc:
+        # Only fall back on discovery failure, never bypass a mapping conflict.
+        from . import pcp
+        try:
+            return pcp.prepare(data)
+        except (OSError,ValueError,MappingError) as pcp_error:
+            raise MappingError(f'UPnP: {exc} | PCP: {pcp_error}') from pcp_error
     try:
         public=hosting.public_ip(router.external())
     except ValueError as exc:
