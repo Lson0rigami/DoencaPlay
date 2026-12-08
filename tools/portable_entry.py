@@ -16,6 +16,23 @@ def main():
         assert invite.decode(invite.encode('100.64.1.2')) == ('100.64.1.2', 'Desktop')
         Path(sys.argv[2]).write_text(__version__, encoding='utf-8')
         return
+    if len(sys.argv) == 3 and sys.argv[1] == '--download-self-test':
+        import os
+        import tempfile
+        from doencaplay import components
+        result=Path(sys.argv[2]).resolve()
+        variable='LOCALAPPDATA' if sys.platform=='win32' else 'XDG_DATA_HOME'
+        name='moonlight' if sys.platform=='win32' else 'sunshine'
+        with tempfile.TemporaryDirectory() as tmp:
+            os.environ[variable]=tmp
+            try:
+                components.install(name)
+                assert components.command(name)
+            except Exception as exc:
+                result.write_text(type(exc).__name__+': '+str(exc),encoding='utf-8')
+                raise SystemExit(1)
+        result.write_text(__version__,encoding='utf-8')
+        return
     from doencaplay.app import main as launch
     launch()
 

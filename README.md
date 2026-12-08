@@ -1,4 +1,4 @@
-# Doencaplay — 2.0.0rc5
+# Doencaplay — 2.0.0rc6
 
 Jogue com amigos: host Linux, convidado Windows. O próprio computador hospeda o streaming e o chat. Sunshine e Moonlight são motores oficiais preparados pelo aplicativo quando necessários, não uma instalação manual obrigatória. A conexão direta exige rede alcançável; não há VPS obrigatória nem solução universal de CGNAT.
 
@@ -28,3 +28,5 @@ A licença do código próprio ainda será definida pelo autor. Os motores têm 
 Foto do grupo incorporada à abertura e ao cabeçalho. Mouse e teclado remotos são opções independentes do host, desativadas por padrão. Playtest alvo: host e três amigos; não há garantia de capacidade física antes do teste.
 
 RC5 corrige a falha 403 da API do GitHub vista no primeiro teste físico: download direto dos motores com SHA-256 e tamanho fixados. Status da preparação visível no topo e área de ações com rolagem. O CI ainda precisa validar a atualização.
+
+RC6 carrega explicitamente certificados CA do sistema Linux, preservando verificação HTTPS e SHA-256. O CI também testa o download completo a partir do executável empacotado (não apenas do Python do runner).

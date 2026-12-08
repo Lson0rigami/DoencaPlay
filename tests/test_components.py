@@ -59,3 +59,18 @@ class ComponentTests(unittest.TestCase):
                     download.assert_called_once()
                     self.assertEqual(download.call_args.args[0].full_url,'https://github.com/example/project/releases/download/v1/test.AppImage')
                 self.assertEqual(Path(components.command('sunshine')[0]).read_bytes(),payload)
+
+    def test_download_context_keeps_tls_validation(self):
+        import ssl
+        context=components.download_context()
+        self.assertEqual(context.verify_mode,ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
+
+    def test_linux_loads_system_ca_explicitly(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            cafile=Path(tmp)/'ca.pem'
+            cafile.write_text('fixture')
+            with patch.object(components.sys,'platform','linux'), patch.dict(components.os.environ,{},clear=True), patch.object(components,'SYSTEM_CA_FILES',(str(cafile),)), patch.object(components.ssl,'create_default_context') as factory:
+                self.assertIs(components.download_context(),factory.return_value)
+                factory.return_value.load_verify_locations.assert_called_once_with(cafile=str(cafile))

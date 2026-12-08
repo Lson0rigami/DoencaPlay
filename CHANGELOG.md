@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0rc6 (correção HTTPS)
+- Carrega o repositório CA do Linux explicitamente; mantém verificação de certificados, hostname e SHA-256.
+- CI testa download real de motores pelo executável PyInstaller em Linux e Windows.
+- Corrige diferença entre ambiente de build e máquina do jogador; validação física pendente.
+
 ## 2.0.0rc5 (correção do primeiro teste)
 - Download direto dos motores oficiais com SHA-256 e tamanho fixados, sem consulta REST no computador do jogador.
 - Teste de instalação sem API e rejeição de arquivo alterado.

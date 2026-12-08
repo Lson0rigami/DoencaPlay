@@ -7,6 +7,7 @@ import platform
 import re
 import shutil
 import stat
+import ssl
 import sys
 import tempfile
 from urllib.request import Request, urlopen
@@ -116,6 +117,28 @@ def extract_zip(archive, directory):
                 with z.open(entry) as source, out.open('xb') as dest:
                     shutil.copyfileobj(source, dest)
 
+SYSTEM_CA_FILES = (
+    '/etc/ssl/certs/ca-certificates.crt',
+    '/etc/ssl/cert.pem',
+    '/etc/pki/tls/certs/ca-bundle.crt',
+    '/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem',
+)
+
+def download_context():
+    """Keep hostname and CA verification, independent of build-machine paths."""
+    context = ssl.create_default_context()
+    if sys.platform.startswith('linux'):
+        override = os.environ.get('SSL_CERT_FILE')
+        paths = (override,) if override else SYSTEM_CA_FILES
+        for path in paths:
+            if Path(path).is_file():
+                context.load_verify_locations(cafile=path)
+                break
+        else:
+            if override:
+                raise ValueError('SSL_CERT_FILE aponta para um arquivo inexistente.')
+    return context
+
 def install(name):
     if command(name):
         return 'Componente já preparado.'
@@ -129,7 +152,7 @@ def install(name):
         tmp = Path(tmp)
         download = tmp / 'download'
         digest, total = hashlib.sha256(), 0
-        with urlopen(Request(url, headers={'User-Agent':'Doencaplay'}), timeout=30) as response, download.open('wb') as out:
+        with urlopen(Request(url, headers={'User-Agent':'Doencaplay'}), timeout=30, context=download_context()) as response, download.open('wb') as out:
             while True:
                 chunk = response.read(1024*1024)
                 if not chunk:

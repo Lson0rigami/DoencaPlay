@@ -72,6 +72,18 @@ jobs:
         run: |
           timeout 30s xvfb-run -a ./dist/Doencaplay/Doencaplay --self-test portable-result.txt
           test "$(cat portable-result.txt)" = "$(python -c 'from doencaplay import __version__; print(__version__)')"
+      - if: runner.os == 'Linux'
+        run: |
+          env -u SSL_CERT_FILE -u SSL_CERT_DIR timeout 180s ./dist/Doencaplay/Doencaplay --download-self-test download-result.txt || { cat download-result.txt; exit 1; }
+          test "$(cat download-result.txt)" = "$(python -c 'from doencaplay import __version__; print(__version__)')"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $result = Join-Path $PWD "download-result.txt"
+          $process = Start-Process -FilePath ".\dist\Doencaplay\Doencaplay.exe" -ArgumentList "--download-self-test", ('"' + $result + '"') -PassThru
+          if (!$process.WaitForExit(180000)) { $process.Kill(); throw "Download self-test timed out" }
+          if ($process.ExitCode -ne 0 -or !(Test-Path $result)) { if (Test-Path $result) { Get-Content $result }; throw "Download self-test failed" }
+          if ((Get-Content $result -Raw).Trim() -ne (python -c "from doencaplay import __version__; print(__version__)").Trim()) { throw "Version mismatch" }
       - run: python -m tools.package_portable ${{ matrix.platform }}
       - run: python -m tools.verify_package ${{ matrix.platform }}
       - if: runner.os == 'Linux'
