@@ -1,4 +1,4 @@
-# Doencaplay — 1.0.0rc1 (candidata de lançamento)
+# Doencaplay — 1.1.0a1 (alpha de integração)
 
 Launcher Linux-first para jogar pela rede com amigos. Experimental, sem conta central. Integra Sunshine e Moonlight instalados separadamente; não inclui um motor próprio de streaming.
 
@@ -25,6 +25,10 @@ python -m doencaplay
 ```
 
 O comando `doencaplay` também abre a interface quando o ambiente virtual está ativo. O CI gera candidatos portáteis para Windows e Linux x86_64, com teste de execução e checksum. Consulte [o guia de builds](docs/portable.md). No Windows, instale o Moonlight Qt oficial; no Linux, o Sunshine oficial. Use somente rede privada, sem abrir portas ao público.
+
+## Preparação integrada
+
+Use o botão **Preparar motor de streaming** para baixar o componente portátil oficial do host Linux ou cliente Windows. Ainda há pareamento, permissões de sistema e rede privada para internet. [Plano all-in-one](docs/all-in-one.md).
 
 ## Guias
 

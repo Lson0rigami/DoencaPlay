@@ -5,14 +5,14 @@ from tkinter import ttk, messagebox
 import webbrowser
 import threading
 import queue
-from . import __version__, streaming, invite, network, doctor
+from . import __version__, streaming, invite, network, doctor, components
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f'Doencaplay {__version__} Alpha')
-        self.geometry('700x680')
+        self.geometry('740x720')
         self.minsize(520, 490)
         self.configure(bg='#11151d')
         style = ttk.Style(self)
@@ -34,6 +34,10 @@ class App(tk.Tk):
         frame.pack(fill='both', expand=True)
         ttk.Label(frame, text='Doencaplay', style='Title.TLabel').pack(anchor='w')
         ttk.Label(frame, text=f'{__version__} • Jogue com amigos').pack(anchor='w', pady=(0, 16))
+        setup = ttk.Frame(frame)
+        setup.pack(fill='x', pady=(0, 10))
+        ttk.Button(setup, text='Preparar motor de streaming', command=self.prepare_engine).pack(side='left')
+        ttk.Label(setup, text='Download oficial, uma vez').pack(side='left', padx=8)
         host_box = ttk.LabelFrame(frame, text='Hospedar • Linux', padding=12)
         host_box.pack(fill='x', pady=(0, 12))
         self.host_button = ttk.Button(host_box, text='Iniciar Sunshine',
@@ -151,11 +155,21 @@ class App(tk.Tk):
         except ValueError as exc:
             messagebox.showerror('Doencaplay', str(exc))
 
+    def prepare_engine(self):
+        name = 'sunshine' if sys.platform.startswith('linux') else 'moonlight'
+        try:
+            repository, tag, asset = components.spec(name)
+        except ValueError as exc:
+            messagebox.showerror('Doencaplay', str(exc))
+            return
+        if messagebox.askyesno('Doencaplay', f'Baixar {name} {tag} do projeto oficial {repository} para a pasta local do Doencaplay? Não será instalado como serviço nem executado automaticamente.'):
+            self.network_task('setup', lambda: components.install(name))
+
     def network_task(self, kind, action):
         if self.network_busy:
             return
         self.network_busy = True
-        self.status.set('Verificando rede...')
+        self.status.set('Preparando motor, aguarde o download...' if kind == 'setup' else 'Verificando rede...')
         def worker():
             try:
                 self.network_results.put((kind, action(), None))
@@ -180,6 +194,8 @@ class App(tk.Tk):
             self.network_busy = False
             if error:
                 self.status.set('Diagnóstico indisponível: ' + error)
+            elif kind == 'setup':
+                self.status.set(result)
             elif kind == 'doctor':
                 import json
                 win = tk.Toplevel(self)

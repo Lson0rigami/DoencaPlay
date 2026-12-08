@@ -8,7 +8,7 @@ import socket
 import subprocess
 import sys
 import webbrowser
-from . import external
+from . import external, components
 
 SUNSHINE_UI = 'https://localhost:47990'
 SUNSHINE_FLATPAK = 'dev.lizardbyte.app.Sunshine'
@@ -27,6 +27,9 @@ def private_ip(value):
 def engine_command(name):
     if name not in ('sunshine', 'moonlight'):
         raise ValueError('Motor desconhecido')
+    managed = components.command(name)
+    if managed:
+        return managed
     candidates = ('sunshine',) if name == 'sunshine' else ('moonlight', 'moonlight-qt', 'Moonlight.exe')
     for executable in candidates:
         path = shutil.which(executable)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0a1 (alpha)
+- Preparação integrada e consentida dos motores portáteis oficiais para Linux host e Windows cliente.
+- Versões fixadas, checagem de SHA-256, extração segura e armazenamento local.
+- Plano de conectividade independente, sem alegar WAN própria nesta versão.
+
 ## 1.0.0rc1 (candidata, não estável)
 - Prevenção de instância duplicada na porta administrativa padrão.
 - Encerramento explícito apenas do host iniciado pelo launcher; diagnóstico na interface.
