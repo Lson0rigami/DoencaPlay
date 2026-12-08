@@ -70,7 +70,7 @@ def open_client(host=None, app='Desktop'):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='LinkPlay: Sunshine / Moonlight')
+    parser = argparse.ArgumentParser(description='Doencaplay: Sunshine / Moonlight')
     subs = parser.add_subparsers(dest='command', required=True)
     subs.add_parser('host')
     subs.add_parser('configure')
@@ -90,7 +90,7 @@ def main():
                 process.terminate()
                 process.wait(timeout=5)
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
-        parser.exit(1, f'LinkPlay: {exc}\n')
+        parser.exit(1, f'Doencaplay: {exc}\n')
 
 if __name__ == '__main__':
     sys.exit(main())

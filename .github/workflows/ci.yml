@@ -1,4 +1,4 @@
-name: LinkPlay CI
+name: Doencaplay CI
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m compileall -q linkplay tests
+      - run: python -m compileall -q doencaplay tests
       - run: python -m unittest discover -s tests -v
       - run: python -m pip wheel . --no-deps --wheel-dir dist
       - uses: actions/upload-artifact@v4
@@ -49,10 +49,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install "pyinstaller>=6,<7"
-      - run: python -m PyInstaller --noconfirm --clean --windowed --onedir --name LinkPlay --paths . tools/portable_entry.py
+      - run: python -m PyInstaller --noconfirm --clean --windowed --onedir --name Doencaplay --paths . tools/portable_entry.py
       - run: |
-          if (!(Test-Path dist/LinkPlay/LinkPlay.exe)) { throw "Executable missing" }
+          if (!(Test-Path dist/Doencaplay/Doencaplay.exe)) { throw "Executable missing" }
       - uses: actions/upload-artifact@v4
         with:
-          name: LinkPlay-Windows-0.6.0a1
-          path: dist/LinkPlay/
+          name: Doencaplay-Windows-0.6.0a2
+          path: dist/Doencaplay/

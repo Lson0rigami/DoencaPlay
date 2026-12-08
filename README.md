@@ -1,4 +1,4 @@
-# LinkPlay — 0.6.0a1 (instável)
+# Doencaplay — 0.6.0a2 (instável)
 
 Launcher Linux-first para jogar pela rede com amigos. Experimental, sem conta central. Integra Sunshine e Moonlight instalados separadamente; não inclui um motor próprio de streaming.
 
@@ -6,7 +6,11 @@ Launcher Linux-first para jogar pela rede com amigos. Experimental, sem conta ce
 
 ## Primeiro teste experimental
 
-Siga [o guia de primeiro jogo](docs/first-play.md). Os artefatos do CI, quando gerados, estão na aba [Actions](https://github.com/Lson0rigami/LinkPlay/actions). Sunshine/Moonlight/Tailscale são dependências separadas.
+Siga [o guia de primeiro jogo](docs/first-play.md). Os artefatos do CI, quando gerados, estão na aba [Actions](https://github.com/Lson0rigami/DoencaPlay/actions). Sunshine/Moonlight/Tailscale são dependências separadas.
+
+## Migração de nome
+
+O pacote agora é `doencaplay`, com os comandos `doencaplay`, `doencaplay-stream` e `doencaplay-doctor`. Se instalou a versão anterior, remova o pacote antigo com `python -m pip uninstall linkplay` antes de instalar esta versão. Convites LP1 antigos ainda podem ser carregados.
 
 ## Instalação
 
@@ -16,11 +20,11 @@ Dentro do repositório, em um ambiente virtual:
 
 ```bash
 python -m pip install .
-python -m linkplay.doctor
-python -m linkplay
+python -m doencaplay.doctor
+python -m doencaplay
 ```
 
-O comando `linkplay` também abre a interface quando o ambiente virtual está ativo. O CI tenta gerar um executável portátil Windows; o host Linux usa o código com Python e Tk. No Windows, instale o Moonlight Qt oficial; no Linux, o Sunshine oficial. Use somente rede privada, sem abrir portas ao público.
+O comando `doencaplay` também abre a interface quando o ambiente virtual está ativo. O CI tenta gerar um executável portátil Windows; o host Linux usa o código com Python e Tk. No Windows, instale o Moonlight Qt oficial; no Linux, o Sunshine oficial. Use somente rede privada, sem abrir portas ao público.
 
 ## Guias
 
@@ -34,7 +38,7 @@ O comando `linkplay` também abre a interface quando o ambiente virtual está at
 ## Testes automatizados
 
 ```bash
-python -m compileall -q linkplay tests
+python -m compileall -q doencaplay tests
 python -m unittest discover -s tests -v
 ```
 

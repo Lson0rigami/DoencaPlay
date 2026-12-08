@@ -6,4 +6,4 @@ if ! python -c 'import tkinter' 2>/dev/null; then
   exit 1
 fi
 # No system modification, package installation or privileges.
-exec python -m linkplay "$@"
+exec python -m doencaplay "$@"

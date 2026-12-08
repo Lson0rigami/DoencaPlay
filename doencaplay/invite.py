@@ -4,7 +4,8 @@ import binascii
 import json
 from .streaming import private_ip
 
-PREFIX = 'LP1-'
+PREFIX = 'DP1-'
+LEGACY_PREFIX = 'LP1-'
 MAX_CODE = 768
 
 
@@ -25,9 +26,9 @@ def encode(host, app='Desktop'):
 
 def decode(code):
     code = code.strip()
-    if not code.startswith(PREFIX) or len(code) > MAX_CODE:
-        raise ValueError('Convite LinkPlay inválido')
-    data = code[len(PREFIX):]
+    if not code.startswith((PREFIX, LEGACY_PREFIX)) or len(code) > MAX_CODE:
+        raise ValueError('Convite Doencaplay inválido')
+    data = code[len(PREFIX) if code.startswith(PREFIX) else len(LEGACY_PREFIX):]
     try:
         raw = base64.b64decode(data + '=' * (-len(data) % 4), altchars=b'-_', validate=True)
         obj = json.loads(raw)
@@ -37,4 +38,4 @@ def decode(code):
             raise ValueError()
         return private_ip(obj['host']), validate_app(obj['app'])
     except (ValueError, TypeError, UnicodeError, binascii.Error, RecursionError):
-        raise ValueError('Convite LinkPlay inválido') from None
+        raise ValueError('Convite Doencaplay inválido') from None

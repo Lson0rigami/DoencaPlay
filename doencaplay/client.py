@@ -21,7 +21,7 @@ def read_controller(pygame, pad):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='LinkPlay cliente')
+    parser = argparse.ArgumentParser(description='Doencaplay cliente')
     parser.add_argument('host', nargs='?', help='IP do host no Tailscale')
     parser.add_argument('--port', type=int, default=48123)
     parser.add_argument('--controller', type=int, default=0)
@@ -53,7 +53,7 @@ def main():
             print(f"Conectado como controle remoto {response['slot']}. Ctrl+C para sair.")
             sock.settimeout(2)
             screen = pygame.display.set_mode((480, 120))
-            pygame.display.set_caption('LinkPlay - controle conectado')
+            pygame.display.set_caption('Doencaplay - controle conectado')
             screen.fill((24, 27, 36))
             pygame.display.flip()
             clock = pygame.time.Clock()
@@ -75,7 +75,7 @@ def main():
     except KeyboardInterrupt:
         pass
     except (OSError, RuntimeError, ValueError, pygame.error) as exc:
-        raise SystemExit(f'LinkPlay: {exc}') from None
+        raise SystemExit(f'Doencaplay: {exc}') from None
     finally:
         controller.quit()
         pygame.display.quit()

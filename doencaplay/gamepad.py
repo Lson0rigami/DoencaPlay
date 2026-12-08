@@ -14,9 +14,9 @@ class VirtualGamepad:
         caps = {e.EV_KEY: self.keys, e.EV_ABS: [
             (code, AbsInfo(0, lo, hi, 0, 0, 0))
             for code, (lo, hi) in zip(self.axes, LIMITS)]}
-        self.device = UInput(caps, name=f'LinkPlay Gamepad {slot}', bustype=e.BUS_USB,
+        self.device = UInput(caps, name=f'Doencaplay Gamepad {slot}', bustype=e.BUS_USB,
                              vendor=0x1209, product=0x0001, version=1,
-                             phys=f'linkplay/gamepad{slot}')
+                             phys=f'doencaplay/gamepad{slot}')
         self.previous = (0, (0,) * 8)
 
     def apply(self, buttons, axes):

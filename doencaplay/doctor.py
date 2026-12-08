@@ -22,7 +22,7 @@ def report():
     except ImportError:
         tk = False
     result = {
-        'linkplay': __version__,
+        'doencaplay': __version__,
         'platform': platform.system(),
         'python': platform.python_version(),
         'tk_available': tk,

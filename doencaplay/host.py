@@ -115,7 +115,7 @@ class Handler(socketserver.BaseRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='LinkPlay host Linux')
+    parser = argparse.ArgumentParser(description='Doencaplay host Linux')
     parser.add_argument('--bind', default='127.0.0.1', help='IPv4 local ou do Tailscale')
     parser.add_argument('--port', type=int, default=48123)
     parser.add_argument('--players', type=int, choices=range(1, 5), default=3)
@@ -128,7 +128,7 @@ def main():
         parser.error('Por segurança, use localhost ou o IP privado do Tailscale; não exponha na internet.')
     token = secrets.token_urlsafe(24)
     with Host((args.bind, args.port), token, args.players) as server:
-        print(f'LinkPlay | {args.bind}:{args.port} | {args.players} controles remotos')
+        print(f'Doencaplay | {args.bind}:{args.port} | {args.players} controles remotos')
         print(f'Código privado: {token}', flush=True)
         try:
             server.serve_forever()

@@ -2,8 +2,8 @@ import socket
 import threading
 import time
 import unittest
-from linkplay import protocol as p
-from linkplay.host import Host
+from doencaplay import protocol as p
+from doencaplay.host import Host
 
 
 class FakePad:

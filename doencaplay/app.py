@@ -9,7 +9,7 @@ from . import __version__, streaming, invite
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(f'LinkPlay {__version__} Alpha')
+        self.title(f'Doencaplay {__version__} Alpha')
         self.geometry('650x570')
         self.minsize(520, 490)
         self.configure(bg='#11151d')
@@ -27,7 +27,7 @@ class App(tk.Tk):
         self.processes = {}
         frame = ttk.Frame(self, padding=24)
         frame.pack(fill='both', expand=True)
-        ttk.Label(frame, text='LinkPlay', style='Title.TLabel').pack(anchor='w')
+        ttk.Label(frame, text='Doencaplay', style='Title.TLabel').pack(anchor='w')
         ttk.Label(frame, text=f'Alpha {__version__} • Jogue com amigos').pack(anchor='w', pady=(0, 16))
         host_box = ttk.LabelFrame(frame, text='Hospedar • Linux', padding=12)
         host_box.pack(fill='x', pady=(0, 12))
@@ -62,7 +62,7 @@ class App(tk.Tk):
         help_menu.add_command(label='Instalar Sunshine', command=lambda: webbrowser.open('https://github.com/LizardByte/Sunshine/releases'))
         help_menu.add_command(label='Instalar Moonlight', command=lambda: webbrowser.open('https://github.com/moonlight-stream/moonlight-qt/releases'))
         help_menu.add_command(label='Instalar Tailscale', command=lambda: webbrowser.open('https://tailscale.com/download'))
-        help_menu.add_command(label='Guia de teste', command=lambda: webbrowser.open('https://github.com/Lson0rigami/LinkPlay/blob/main/docs/first-play.md'))
+        help_menu.add_command(label='Guia de teste', command=lambda: webbrowser.open('https://github.com/Lson0rigami/DoencaPlay/blob/main/docs/first-play.md'))
         menu.add_cascade(label='Ajuda', menu=help_menu)
         self.config(menu=menu)
 
@@ -70,7 +70,7 @@ class App(tk.Tk):
         if sys.platform.startswith('linux'):
             webbrowser.open(streaming.SUNSHINE_UI)
         else:
-            messagebox.showinfo('LinkPlay', 'O host desta alpha é Linux.')
+            messagebox.showinfo('Doencaplay', 'O host desta alpha é Linux.')
 
     def launch(self, name, action):
         existing = self.processes.get(name)
@@ -82,7 +82,7 @@ class App(tk.Tk):
             self.status.set(f'{name} iniciado. Confira o pareamento no motor.')
         except (OSError, ValueError, RuntimeError) as exc:
             self.status.set(f'Falha ao iniciar {name}')
-            messagebox.showerror('LinkPlay', str(exc))
+            messagebox.showerror('Doencaplay', str(exc))
 
     def join(self):
         self.launch('Moonlight', lambda: streaming.open_client(
@@ -96,7 +96,7 @@ class App(tk.Tk):
             self.clipboard_append(code)
             self.status.set('Convite copiado. Compartilhe somente com amigos.')
         except ValueError as exc:
-            messagebox.showerror('LinkPlay', str(exc))
+            messagebox.showerror('Doencaplay', str(exc))
 
     def load_invite(self):
         try:
@@ -105,7 +105,7 @@ class App(tk.Tk):
             self.app_name.set(app)
             self.status.set('Convite carregado. Confira o endereço e clique em Entrar.')
         except ValueError as exc:
-            messagebox.showerror('LinkPlay', str(exc))
+            messagebox.showerror('Doencaplay', str(exc))
 
     def poll_processes(self):
         for name, process in list(self.processes.items()):
@@ -116,7 +116,7 @@ class App(tk.Tk):
         self.after(500, self.poll_processes)
 
     def close(self):
-        if self.processes and not messagebox.askyesno('LinkPlay',
+        if self.processes and not messagebox.askyesno('Doencaplay',
                 'Fechar somente o launcher? Os motores podem continuar abertos.'):
             return
         self.destroy()

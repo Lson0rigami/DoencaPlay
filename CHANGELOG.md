@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0a2 (instável)
+- Renomeação do aplicativo, pacote, comandos, gamepads, testes, documentação e builds para Doencaplay.
+- Convites DP1 com leitura retrocompatível de LP1.
+- O protocolo de controles mantém a versão 1.
+
 ## 0.6.0a1 (instável)
 - Guia de primeiro jogo e atalhos de instalação dos motores.
 - Teste de rede em namespaces separados e teste Tk em Xvfb.

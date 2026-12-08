@@ -1,6 +1,6 @@
 # Streaming — alpha 0.2
 
-LinkPlay integra executáveis externos instalados pelo usuário. Sunshine captura/codifica vídeo e áudio e recebe os controles; Moonlight decodifica e envia os controles. O módulo experimental linkplay.host/client de 0.1 é separado: **não use os dois caminhos de controle simultaneamente**.
+Doencaplay integra executáveis externos instalados pelo usuário. Sunshine captura/codifica vídeo e áudio e recebe os controles; Moonlight decodifica e envia os controles. O módulo experimental doencaplay.host/client de 0.1 é separado: **não use os dois caminhos de controle simultaneamente**.
 
 ## Preparação manual (quando chegar o teste real)
 
@@ -13,9 +13,9 @@ LinkPlay integra executáveis externos instalados pelo usuário. Sunshine captur
 - Iniciar pelo comando abaixo depois do pareamento; se a CLI falhar, abrir o Moonlight sem IP e usar a interface nativa.
 
 ```bash
-python -m linkplay.streaming host
-python -m linkplay.streaming configure
-python -m linkplay.streaming join 100.64.1.2 --app Desktop
+python -m doencaplay.streaming host
+python -m doencaplay.streaming configure
+python -m doencaplay.streaming join 100.64.1.2 --app Desktop
 ```
 
 Substitua o endereço pelo IP privado real. A configuração de qualidade e o pareamento são feitos no Moonlight/Sunshine, não pelo launcher. Não foi validado com GPU, Wayland, Windows ou internet reais. A capacidade de vários convidados simultâneos depende da versão e das configurações do Sunshine; será critério de aceitação, não recurso garantido.

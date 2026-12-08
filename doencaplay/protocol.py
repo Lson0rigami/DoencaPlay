@@ -1,4 +1,4 @@
-"""LinkPlay v1: bounded newline-delimited JSON over a private TCP connection."""
+"""Doencaplay v1: bounded newline-delimited JSON over a private TCP connection."""
 import json
 import socket
 import time

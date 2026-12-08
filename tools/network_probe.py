@@ -4,8 +4,8 @@ import json
 import socket
 import time
 from pathlib import Path
-from linkplay.host import Host
-from linkplay import protocol as p
+from doencaplay.host import Host
+from doencaplay import protocol as p
 
 TOKEN = 'ci-test-only-not-a-real-room-secret'
 
@@ -57,7 +57,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('mode', choices=['host','client','verify'])
     parser.add_argument('--address', default='100.64.42.1')
-    parser.add_argument('--output', default='/tmp/linkplay-probe.jsonl')
+    parser.add_argument('--output', default='/tmp/doencaplay-probe.jsonl')
     args = parser.parse_args()
     if args.mode == 'host': host(args.address,args.output)
     elif args.mode == 'client': client(args.address)

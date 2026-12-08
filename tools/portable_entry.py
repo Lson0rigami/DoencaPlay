@@ -1,4 +1,4 @@
-from linkplay.app import main
+from doencaplay.app import main
 
 if __name__ == '__main__':
     main()
