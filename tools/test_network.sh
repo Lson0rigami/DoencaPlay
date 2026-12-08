@@ -34,4 +34,4 @@ for i in $(seq 1 50); do
   sleep .1
 done
 sudo ip netns exec lp-client env PYTHONPATH="$ROOT" "$PYTHON" tools/network_probe.py client
-"$PYTHON" tools/network_probe.py verify --output "$LOG"
+PYTHONPATH="$ROOT" "$PYTHON" tools/network_probe.py verify --output "$LOG"
