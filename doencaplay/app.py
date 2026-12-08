@@ -1,18 +1,18 @@
 """Minimal cross-platform desktop launcher. No network listener of its own."""
 import sys
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, simpledialog
 import webbrowser
 import threading
 import queue
-from . import __version__, streaming, invite, network, doctor, components, hosting
+from . import __version__, streaming, invite, network, doctor, components, hosting, pairing, nat
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f'Doencaplay {__version__} Alpha')
-        self.geometry('760x760')
+        self.geometry('780x800')
         self.minsize(520, 490)
         self.configure(bg='#11151d')
         style = ttk.Style(self)
@@ -50,6 +50,7 @@ class App(tk.Tk):
             self.host_button.state(['disabled'])
         ttk.Button(host_box, text='Configurar / PIN', command=self.configure_host).pack(side='left', padx=8)
         ttk.Button(host_box, text='Parar host', command=self.stop_host).pack(side='left')
+        ttk.Button(host_box, text='Aprovar PIN', command=self.open_pairing).pack(side='left',padx=6)
         client = ttk.LabelFrame(frame, text='Conectar • Windows / Linux', padding=12)
         client.pack(fill='x')
         client.columnconfigure(1, weight=1)
@@ -66,6 +67,7 @@ class App(tk.Tk):
         ttk.Button(net, text='Meus IPs', command=lambda: self.network_task('addresses', network.local_addresses)).pack(side='left')
         ttk.Button(net, text='Verificar host', command=self.check_host).pack(side='left', padx=8)
         ttk.Button(net, text='Diagnóstico', command=lambda: self.network_task('doctor', doctor.report)).pack(side='left')
+        ttk.Button(net,text='Diagnóstico NAT',command=self.open_nat).pack(side='left',padx=6)
         room = ttk.LabelFrame(frame, text='Convite manual • não substitui o pareamento', padding=12)
         room.pack(fill='x', pady=(12, 0))
         room.columnconfigure(0, weight=1)
@@ -171,6 +173,63 @@ class App(tk.Tk):
         except ValueError as exc:
             messagebox.showerror('Doencaplay', str(exc))
 
+    def open_pairing(self):
+        if self.network_busy:
+            return
+        process = self.processes.get('Sunshine')
+        if process is None or process.poll() is not None:
+            messagebox.showinfo('Doencaplay','Abra o servidor gerenciado antes de aprovar o PIN.')
+            return
+        user = simpledialog.askstring('Pareamento','Usuário administrativo local:',parent=self)
+        if not user:
+            return
+        password = simpledialog.askstring('Pareamento','Senha administrativa local:',show='*',parent=self)
+        if not password:
+            return
+        self.network_task('pair-list',lambda: (user,password,pairing.pending(user,password)))
+
+    def select_pairing(self,result):
+        user,password,rows=result
+        if not rows:
+            self.status.set('Nenhuma solicitação pendente. Peça ao amigo para iniciar o pareamento.')
+            return
+        win=tk.Toplevel(self)
+        win.title('Aprovar solicitação')
+        ttk.Label(win,text='Selecione somente a solicitação do amigo esperado.').pack(padx=12,pady=8)
+        def select(row):
+            if self.network_busy:
+                return
+            pin=simpledialog.askstring('Pareamento','PIN de 4 dígitos mostrado pelo amigo:',parent=win,show='*')
+            if not pin:
+                return
+            name=simpledialog.askstring('Pareamento','Nome do convidado:',parent=win,initialvalue='Amigo')
+            if not name:
+                return
+            if not messagebox.askyesno('Autorizar convidado',f'Autorizar {name} ({row["address"]})?',parent=win):
+                return
+            win.destroy()
+            self.network_task('pair-result',lambda: pairing.approve(user,password,row['id'],pin,name))
+        for row in rows:
+            ttk.Button(win,text=f'{row["name"]} — {row["address"]}',command=lambda r=row:select(r)).pack(fill='x',padx=12,pady=3)
+
+    def open_nat(self):
+        if self.network_busy:
+            return
+        if not messagebox.askyesno('Diagnóstico NAT','Consultar stun.l.google.com por UDP? O serviço receberá seu IP público e responderá com o mapeamento. Nenhuma porta será aberta.'):
+            return
+        self.network_task('nat',nat.probe)
+
+    def show_nat(self,result):
+        wan=simpledialog.askstring('Diagnóstico NAT','IPv4 WAN mostrado no painel do roteador (opcional; deixe vazio se não souber):',parent=self)
+        try:
+            summary=nat.classify(result['public'],wan or '')
+        except ValueError:
+            summary='IP WAN inválido; diagnóstico inconclusivo.'
+        if messagebox.askyesno('Diagnóstico NAT',f'IPv4 local: {result["local"]}\nIPv4 observado: {result["public"]}\n{summary}\n\nPreencher o IP observado para convite direto? Isso não garante acesso de entrada.'):
+            self.host_ip.set(result['public'])
+            self.direct.set(True)
+        self.status.set(summary)
+
     def open_server(self):
         def launch_host():
             self.launch('Sunshine', hosting.start)
@@ -266,6 +325,12 @@ class App(tk.Tk):
                 continuation, self.setup_continuation = self.setup_continuation, None
                 if continuation:
                     continuation()
+            elif kind == 'pair-list':
+                self.select_pairing(result)
+            elif kind == 'pair-result':
+                self.status.set('Pareamento confirmado pelo servidor.' if result else 'Pareamento recusado, PIN incorreto ou tempo esgotado.')
+            elif kind == 'nat':
+                self.show_nat(result)
             elif kind == 'doctor':
                 import json
                 win = tk.Toplevel(self)

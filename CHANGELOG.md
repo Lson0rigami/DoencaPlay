@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0a1 (alpha)
+- Aprovação seletiva de PIN no host com API local e certificado conferido.
+- Diagnóstico STUN opcional e comparação com WAN do roteador, sem alterar rede.
+- Testes unitários de validação e parsing. Pareamento real e streaming pendentes.
+
 ## 1.3.0a1 (alpha)
 - Preparação automática consentida ao hospedar/conectar, com continuidade após download.
 - Origem oficial exata dos arquivos fixados e teste de download real no CI.
