@@ -33,3 +33,29 @@ class ComponentTests(unittest.TestCase):
             out.mkdir()
             components.extract_zip(archive,out)
             self.assertEqual((out/'Moonlight.exe').read_text(),'fixture')
+
+    def test_pins_cover_all_components(self):
+        for repository,tag,asset in components.SPECS.values():
+            url,digest,size=components.pinned_asset(repository,tag,asset)
+            self.assertIn('/releases/download/',url)
+            self.assertNotIn('api.github.com',url)
+            self.assertEqual(len(digest),64)
+            self.assertGreater(size,0)
+
+    def test_install_without_api_and_reject_tampering(self):
+        import hashlib
+        import io
+        from unittest.mock import patch
+        payload=b'fake AppImage fixture'
+        spec=('example/project','v1','test.AppImage')
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(components,'root',return_value=Path(tmp)), patch.object(components,'spec',return_value=spec), patch.dict(components.PINS,{spec:(hashlib.sha256(payload).hexdigest(),len(payload))}):
+                with patch.object(components,'urlopen',return_value=io.BytesIO(b'x'*len(payload))):
+                    with self.assertRaises(ValueError):
+                        components.install('sunshine')
+                self.assertFalse(components.target('sunshine').exists())
+                with patch.object(components,'urlopen',return_value=io.BytesIO(payload)) as download:
+                    components.install('sunshine')
+                    download.assert_called_once()
+                    self.assertEqual(download.call_args.args[0].full_url,'https://github.com/example/project/releases/download/v1/test.AppImage')
+                self.assertEqual(Path(components.command('sunshine')[0]).read_bytes(),payload)

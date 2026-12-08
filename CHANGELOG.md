@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0rc5 (correção do primeiro teste)
+- Download direto dos motores oficiais com SHA-256 e tamanho fixados, sem consulta REST no computador do jogador.
+- Teste de instalação sem API e rejeição de arquivo alterado.
+- Status fixo no topo, indicador de preparação, erro de download visível e área com rolagem.
+- Mantém os motores e o protocolo da RC4.
+
 ## 2.0.0rc4 (Playtest #001)
 - Foto do Clube da Doença embutida no splash, cabeçalho e ícone da janela.
 - Mouse e teclado remotos opcionais, consentimento e seleção antes da hospedagem; gamepads habilitados.

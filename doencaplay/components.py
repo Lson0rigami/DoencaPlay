@@ -21,6 +21,24 @@ SPECS = {
                             'MoonlightPortable-x64-6.2.0.zip'),
 }
 
+# SHA-256 and byte counts from the official GitHub release assets,
+# reviewed at release time. Runtime downloads do not call the REST API.
+PINS = {
+    ('SunshineStream/Sunshine','v2026.914.233613','Sunshine_2026.914.233613_x86_64.AppImage'):
+        ('6f80297a853bcf8cda114ff131b5c0a8c9a4d96a2a9c3dee1f04c39c54206846',43883000),
+    ('moonlight-stream/moonlight-qt','v6.2.0','MoonlightPortable-x64-6.2.0.zip'):
+        ('6f91d268b41ed5ca8066d9d7578dc403b8db190991ff48f00b1700465f8f7ebf',37242232),
+}
+
+def pinned_asset(repository, tag, asset):
+    try:
+        digest,size=PINS[(repository,tag,asset)]
+    except KeyError:
+        raise ValueError('Componente sem SHA-256 fixado; atualize o Doencaplay.') from None
+    if not re.fullmatch(r'[a-f0-9]{64}',digest) or not 0<size<=LIMIT:
+        raise ValueError('Metadados fixados inválidos.')
+    return f'https://github.com/{repository}/releases/download/{tag}/{asset}',digest,size
+
 def spec(name):
     if platform.machine().lower() not in ('amd64','x86_64'):
         raise ValueError('Preparação automática disponível apenas em x86_64.')
@@ -106,16 +124,7 @@ def install(name):
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
         raise ValueError('Pasta de componente incompleta; remova-a manualmente e tente novamente.')
-    request = Request(f'https://api.github.com/repos/{repository}/releases/tags/{tag}',
-                      headers={'User-Agent':'Doencaplay','Accept':'application/vnd.github+json'})
-    with urlopen(request, timeout=20) as response:
-        raw = response.read(4*1024*1024+1)
-    if len(raw) > 4*1024*1024:
-        raise ValueError('Metadados excedem limite.')
-    release = json.loads(raw)
-    if release.get('tag_name') != tag or release.get('draft') or release.get('prerelease'):
-        raise ValueError('Versão oficial divergente.')
-    url, expected, size = select_asset(release, asset, repository, tag)
+    url, expected, size = pinned_asset(repository, tag, asset)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         tmp = Path(tmp)
         download = tmp / 'download'

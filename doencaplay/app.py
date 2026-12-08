@@ -14,8 +14,8 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f'Doencaplay {__version__}')
-        self.geometry('810x810')
-        self.minsize(750, 730)
+        self.geometry(f'{min(850,self.winfo_screenwidth()-40)}x{min(790,self.winfo_screenheight()-110)}')
+        self.minsize(620, 420)
         self.configure(bg='#171321')
         style = ttk.Style(self)
         style.theme_use('clam')
@@ -45,8 +45,23 @@ class App(tk.Tk):
         self.chat_server = None
         self.chat_windows = []
         self.server_status = tk.StringVar(value='Servidor fechado')
-        frame = ttk.Frame(self, padding=24)
-        frame.pack(fill='both', expand=True)
+        statusbar=ttk.Frame(self,padding=(16,8))
+        statusbar.pack(side='top',fill='x')
+        ttk.Label(statusbar,textvariable=self.server_status,foreground='#d5b4ff').pack(anchor='w')
+        ttk.Label(statusbar,textvariable=self.status,wraplength=580).pack(anchor='w')
+        self.busy_bar=ttk.Progressbar(statusbar,mode='indeterminate')
+        body=ttk.Frame(self)
+        body.pack(fill='both',expand=True)
+        canvas=tk.Canvas(body,bg='#171321',highlightthickness=0)
+        scrollbar=ttk.Scrollbar(body,orient='vertical',command=canvas.yview)
+        scrollbar.pack(side='right',fill='y')
+        canvas.pack(side='left',fill='both',expand=True)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        frame=ttk.Frame(canvas,padding=16)
+        item=canvas.create_window((0,0),window=frame,anchor='nw')
+        frame.bind('<Configure>',lambda event:canvas.configure(scrollregion=canvas.bbox('all')))
+        canvas.bind('<Configure>',lambda event:canvas.itemconfigure(item,width=event.width))
+        self.scroll_canvas=canvas
         header=ttk.Frame(frame)
         header.pack(fill='x',pady=(0,12))
         self.club_photo=branding.photo(self)
@@ -55,7 +70,6 @@ class App(tk.Tk):
         ttk.Label(header,text='Clube da Doença • '+__version__).pack(anchor='w',pady=(4,0))
         ttk.Label(header,text='Uma partida. Quatro amigos.').pack(anchor='w')
         self.iconphoto(True,self.club_photo)
-        ttk.Label(frame,textvariable=self.server_status).pack(anchor='w',pady=(0,10))
         modes = ttk.Frame(frame)
         modes.pack(fill='x',pady=(0,12))
         ttk.Button(modes,text='Hospedar',style='Accent.TButton',command=lambda:self.show_mode('host')).pack(side='left',fill='x',expand=True,padx=(0,4))
@@ -125,7 +139,6 @@ class App(tk.Tk):
         self.chat_host_button.pack(side='left',padx=(0,6))
         ttk.Button(chatbar,text='Entrar no chat',command=self.join_chat).pack(side='left')
         ttk.Button(chatbar,text='Encerrar chat',command=self.close_chat).pack(side='left',padx=6)
-        ttk.Label(frame, textvariable=self.status, wraplength=670).pack(anchor='w', pady=10)
         ttk.Label(frame, text='LAN ou conexão direta autorizada. Pareamento obrigatório.').pack(anchor='w')
         self.after(500, self.poll_processes)
         self.after(150, self.poll_network)
@@ -491,6 +504,9 @@ class App(tk.Tk):
         if self.network_busy:
             return
         self.network_busy = True
+        if kind=='setup':
+            self.busy_bar.pack(fill='x',pady=(4,0))
+            self.busy_bar.start(15)
         self.status.set('Preparando motor, aguarde o download...' if kind == 'setup' else 'Verificando rede...')
         def worker():
             try:
@@ -517,10 +533,15 @@ class App(tk.Tk):
             pass
         else:
             self.network_busy = False
+            if kind=='setup':
+                self.busy_bar.stop()
+                self.busy_bar.pack_forget()
             if error:
                 if kind == 'setup':
                     self.setup_continuation = None
                 self.status.set('Falha: ' + error)
+                if kind=='setup':
+                    messagebox.showerror('Preparação do motor',error,parent=self)
             elif kind == 'setup':
                 self.status.set(result)
                 continuation, self.setup_continuation = self.setup_continuation, None
