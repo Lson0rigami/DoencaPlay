@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0rc1 (candidata integrada)
+- Consolidação de hospedagem local, preparação de motores, PIN, convites, NAT e instalação única.
+- Verificação de integridade e conteúdo de pacotes no CI; requisitos EGL/OpenGL do runner.
+- Guia atualizado de primeira partida e critérios obrigatórios de estabilidade.
+- Sem promoção estável enquanto testes reais de host/streaming estiverem pendentes.
+
 ## 1.9.0a1 (alpha)
 - Instalação local sem privilégios e atalhos Linux/Windows incluídos no ZIP.
 - Mantém versões anteriores e dados de usuário; não altera políticas PowerShell.

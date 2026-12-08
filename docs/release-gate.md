@@ -1,21 +1,16 @@
-# Gate de estabilidade 1.0
+# Gate de estabilidade 2.0
 
-1.0.0rc1 é uma candidata de lançamento do **launcher** Doencaplay, não de um motor independente de streaming.
+2.0.0rc1 é a candidata do Doencaplay integrado, não uma versão estável aprovada.
 
-## Automação obrigatória
-- Testes unitários Linux/Windows, Python 3.10 e 3.12.
-- Integração TCP entre namespaces, controles sintéticos independentes e liberação ao desconectar.
-- GUI Xvfb e autoteste dos executáveis portáteis Linux/Windows.
-- Artefatos e hashes correspondentes ao commit candidato.
+## Testes obrigatórios
+- CI Linux/Windows, interface, dois namespaces de rede, builds portáteis, downloads oficiais e integridade dos pacotes.
+- Sunshine oficial em tela virtual: inicialização, certificado, administração, rejeição de senha inválida e de redefinição não autenticada.
+- Instalação limpa em Arch Linux e Windows 11; primeira preparação, PIN, controles, vídeo/áudio, reconexão, revogação e encerramento.
+- Jogo real por pelo menos 15 minutos, com estatísticas e problemas registrados.
+- Internet direta somente se host alcançável. CGNAT sem caminho de entrada continua fora do escopo suportado; não prometer solução automática universal.
+- Validar Wayland, AMD VA-API, /dev/uinput, bibliotecas e permissões do sistema.
 
-## Validação humana obrigatória
-- Host Arch Linux/Wayland/Radeon Vega e convidado Windows 11 com controle físico.
-- Pareamento, imagem e áudio reais, controle local/remoto independente no Ryujinx; 15 minutos sem travamentos.
-- Testar reconexão, revogação, encerramento e retorno ao jogo.
-- Registrar FPS e latência do Moonlight, encoder real, versões dos motores e falhas.
-- Se a meta incluir três ou quatro convidados, testar simultaneamente antes de anunciar esse suporte.
+A 1.6 e a 1.7 falharam no job real-host-api por dependências ausentes no runner (PipeWire e EGL respectivamente). A RC1 acrescenta requisitos gráficos, mas não declara o teste aprovado antes da execução.
+A versão estável exige todos os testes acima no escopo suportado. Não promover automaticamente por número de versão.
 
-## Critério de lançamento
-Manter sufixo rc até automação e validação humana aprovadas. Corrigir bloqueadores e repetir testes. Nenhuma promoção automática apenas por testes simulados. O motor experimental 0.1 não está incluído nos executáveis portáteis e não deve ser usado junto com o streaming.
-
-A 1.0 estável do launcher pode depender de motores e rede privada externos; uma versão autônoma exige projeto separado de integração ou substituição dos motores, distribuição/licenças e conectividade WAN própria.
+Nenhuma VPS obrigatória. Os motores upstream são baixados pelo aplicativo quando necessários; não são redistribuídos neste ZIP. A instalação única não significa eliminar bibliotecas e drivers do sistema operacional. Sem assinatura de código ou garantia de acesso WAN em CGNAT.

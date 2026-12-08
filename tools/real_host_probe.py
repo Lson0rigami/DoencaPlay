@@ -3,6 +3,7 @@ import os
 import secrets
 import tempfile
 import time
+import subprocess
 from pathlib import Path
 from unittest.mock import patch
 from doencaplay import components, hosting, pairing, streaming
@@ -38,7 +39,9 @@ def main():
                 else:
                     raise AssertionError('Wrong password accepted')
                 try:
-                    pairing.setup_admin('other-admin',secrets.token_urlsafe(24))
+                    if pairing.setup_admin('other-admin',secrets.token_urlsafe(24)):
+                        raise AssertionError('Initial admin setup unexpectedly accepted twice')
+                    raise ValueError('Second bootstrap rejected')
                 except ValueError:
                     pass
                 else:
@@ -50,7 +53,7 @@ def main():
                     process.terminate()
                     try:
                         process.wait(timeout=10)
-                    except TimeoutError:
+                    except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait(timeout=10)
                     except Exception:

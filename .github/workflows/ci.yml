@@ -73,6 +73,9 @@ jobs:
           timeout 30s xvfb-run -a ./dist/Doencaplay/Doencaplay --self-test portable-result.txt
           test "$(cat portable-result.txt)" = "$(python -c 'from doencaplay import __version__; print(__version__)')"
       - run: python -m tools.package_portable ${{ matrix.platform }}
+      - run: python -m tools.verify_package ${{ matrix.platform }}
+      - if: runner.os == 'Linux'
+        run: bash -n install/linux-install.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Doencaplay-${{ matrix.platform }}-portable
@@ -100,7 +103,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth pulseaudio libpipewire-0.3-0 libva2 libva-drm2 libva-x11-2 libdrm2 libnuma1 libxcb1
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth pulseaudio libpipewire-0.3-0 libva2 libva-drm2 libva-x11-2 libdrm2 libnuma1 libxcb1 libegl1 libgl1 libglx-mesa0 libegl-mesa0 libgbm1 libx11-6 libxrandr2 libxi6 libxtst6 libxfixes3 libxdamage1 libxinerama1 libxss1 libwayland-client0 libopus0 libcap2 libevdev2 libudev1
       - run: |
           pulseaudio --start --exit-idle-time=-1
           timeout 240s xvfb-run -a -s "-screen 0 1280x720x24" python -m tools.real_host_probe

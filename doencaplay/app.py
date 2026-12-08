@@ -11,7 +11,7 @@ from . import __version__, streaming, invite, network, doctor, components, hosti
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(f'Doencaplay {__version__} Alpha')
+        self.title(f'Doencaplay {__version__}')
         self.geometry('740x690')
         self.minsize(700, 640)
         self.configure(bg='#11151d')
@@ -47,7 +47,7 @@ class App(tk.Tk):
         self.setup = setup = ttk.Frame(frame)
         setup.pack(fill='x', pady=(0, 10))
         ttk.Button(setup, text='Preparar componentes (opcional)', command=self.prepare_engine).pack(side='left')
-        ttk.Label(setup, text='Também prepara ao abrir a primeira partida').pack(side='left', padx=8)
+        ttk.Label(setup, text='Preparação automática na primeira partida').pack(side='left', padx=8)
         self.host_box = host_box = ttk.LabelFrame(frame, text='Hospedar • Linux', padding=12)
         host_box.pack(fill='x', pady=(0, 12))
         host_actions = ttk.Frame(host_box)
@@ -86,7 +86,7 @@ class App(tk.Tk):
         ttk.Button(net, text='Diagnóstico', command=lambda: self.network_task('doctor', doctor.report)).pack(side='left')
         self.nat_button=ttk.Button(net,text='Diagnóstico NAT',command=self.open_nat)
         self.nat_button.pack(side='left',padx=6)
-        room = ttk.LabelFrame(frame, text='Convite manual • não substitui o pareamento', padding=12)
+        room = ttk.LabelFrame(frame, text='Convite da partida • PIN na primeira conexão', padding=12)
         room.pack(fill='x', pady=(12, 0))
         room.columnconfigure(0, weight=1)
         ttk.Entry(room, textvariable=self.invite_code).grid(row=0, column=0, columnspan=2, sticky='ew')

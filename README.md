@@ -1,10 +1,10 @@
-# Doencaplay — 1.9.0a1 (alpha de integração)
+# Doencaplay — 2.0.0rc1 (candidata de lançamento)
 
 Launcher Linux-first para jogar pela rede com amigos. Experimental, sem conta central. Integra Sunshine e Moonlight instalados separadamente; não inclui um motor próprio de streaming.
 
-**Estado:** candidato a primeiro teste físico, não uma versão estável. Áudio/vídeo, GPU AMD, Wayland, controles físicos, Windows e múltiplos convidados ainda precisam de validação real.
+**Estado:** 2.0 RC1, candidata integrada a primeiro teste físico, não versão estável. Áudio/vídeo, GPU AMD, Wayland, controles físicos, Windows e múltiplos convidados ainda precisam de validação real.
 
-## Primeiro teste experimental
+## Primeiro teste da 2.0 RC1
 
 Siga [o guia de primeiro jogo](docs/first-play.md). Os artefatos do CI, quando gerados, estão na aba [Actions](https://github.com/Lson0rigami/DoencaPlay/actions). Sunshine e Moonlight são dependências separadas. Tailscale ou outra rede privada é necessária pela internet; na LAN não é obrigatório.
 
