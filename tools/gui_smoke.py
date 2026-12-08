@@ -34,6 +34,10 @@ try:
     assert app.app_name.get() == 'Desktop'
     app.copy_invite()
     assert app.invite_code.get().startswith('DP1-')
+    app.issue_quick_invite(encode('100.64.42.1'))
+    assert app.room_code.startswith('DP4-')
+    assert len(app.room_pin)==4
+    assert app.approve_button.cget('text')=='Autorizar amigo'
     app.update()
     print('PASS: Tk launcher and invitation controls.')
 finally:

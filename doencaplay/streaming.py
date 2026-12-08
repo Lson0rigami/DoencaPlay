@@ -118,16 +118,20 @@ def quick_address(host,direct):
         return public_address(host)
     return private_ip(host)
 
-def quick_pair_command(host,direct=False):
-    return engine_command('moonlight')+['pair',quick_address(host,direct)]
+def quick_pair_command(host,direct=False,*,pin=None):
+    command=engine_command('moonlight')+['pair',quick_address(host,direct)]
+    if pin is not None:
+        from .invite import validate_pin
+        command+=['--pin',validate_pin(pin)]
+    return command
 
 def quick_stream_command(host,app='Desktop',direct=False):
     from .invite import validate_app
     return engine_command('moonlight')+['stream',quick_address(host,direct),validate_app(app),
         '--720','--fps','30','--bitrate','4000','--video-codec','H.264','--multi-controller','--audio-on-host','--no-quit-after']
 
-def quick_pair(host,direct=False):
-    return external.popen(quick_pair_command(host,direct))
+def quick_pair(host,direct=False,*,pin=None):
+    return external.popen(quick_pair_command(host,direct,pin=pin))
 
 def quick_stream(host,app='Desktop',direct=False):
     return external.popen(quick_stream_command(host,app,direct))

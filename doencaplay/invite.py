@@ -104,3 +104,38 @@ def decode_routes(code):
         return [(a,True) for a in values],validate_app(obj['app'])
     except (ValueError,TypeError,UnicodeError,binascii.Error,RecursionError,AttributeError):
         raise ValueError('Convite de rotas inválido.') from None
+
+
+QUICK_PREFIX='DP4-'
+QUICK_TTL=600
+
+def validate_pin(pin):
+    if not isinstance(pin,str) or len(pin)!=4 or not pin.isascii() or not pin.isdigit():
+        raise ValueError('Credencial interna inválida.')
+    return pin
+
+def encode_quick(descriptor,pin):
+    # Existing DP1/2/3 descriptor, not an administrative credential.
+    decode_routes(descriptor)
+    payload=json.dumps({'route':descriptor,'p':validate_pin(pin)},separators=(',',':')).encode()
+    code=QUICK_PREFIX+base64.urlsafe_b64encode(payload).decode().rstrip('=')
+    if len(code)>MAX_CODE:
+        raise ValueError('Convite muito grande.')
+    return code
+
+def decode_join(code):
+    code=code.strip()
+    if not code.startswith(QUICK_PREFIX):
+        candidates,app=decode_routes(code)
+        return candidates,app,None
+    try:
+        if len(code)>MAX_CODE:
+            raise ValueError()
+        raw=code[len(QUICK_PREFIX):]
+        obj=json.loads(base64.b64decode(raw+'='*(-len(raw)%4),altchars=b'-_',validate=True))
+        if not isinstance(obj,dict) or set(obj)!={'route','p'} or not isinstance(obj['route'],str):
+            raise ValueError()
+        candidates,app=decode_routes(obj['route'])
+        return candidates,app,validate_pin(obj['p'])
+    except (ValueError,TypeError,UnicodeError,binascii.Error,RecursionError,AttributeError):
+        raise ValueError('Convite privado inválido.') from None

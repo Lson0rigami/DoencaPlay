@@ -1,0 +1,43 @@
+import unittest
+from unittest.mock import patch, MagicMock
+from doencaplay import invite,streaming
+from doencaplay.app import App
+
+class NoManualPin(unittest.TestCase):
+    def test_private_invite_preserves_routes_and_leading_zero(self):
+        descriptor=invite.encode_routes(['8.8.8.8','2606:4700:4700::1111'])
+        code=invite.encode_quick(descriptor,'0042')
+        self.assertEqual(invite.decode_join(code),([('8.8.8.8',True),('2606:4700:4700::1111',True)],'Desktop','0042'))
+        self.assertEqual(invite.decode_join(invite.encode('192.168.1.2'))[2],None)
+        for invalid in ('123','12345','-123','１２３４'):
+            with self.assertRaises(ValueError): invite.encode_quick(descriptor,invalid)
+    def test_predefined_pin_passed_without_shell(self):
+        with patch.object(streaming,'engine_command',return_value=['Moonlight.exe']):
+            self.assertEqual(streaming.quick_pair_command('192.168.1.2',pin='0042'),['Moonlight.exe','pair','192.168.1.2','--pin','0042'])
+            with self.assertRaises(ValueError): streaming.quick_pair_command('192.168.1.2',pin='--evil')
+    def test_approval_requires_host_confirmation(self):
+        ui=MagicMock()
+        ui.managed_host_active.return_value=True
+        ui.network_busy=False
+        ui.room_code='active'
+        ui.room_pin='0042'
+        ui.room_pin_until=999
+        row={'id':'a'*32,'name':'Amigo','address':'192.168.1.2'}
+        with patch('doencaplay.app.time.monotonic',return_value=100),patch('doencaplay.app.messagebox.askyesno',return_value=False),patch('doencaplay.app.pairing.approve') as approve:
+            App.select_pairing(ui,('admin','secret',[row],'active'))
+            ui.network_task.assert_not_called()
+            approve.assert_not_called()
+        with patch('doencaplay.app.time.monotonic',return_value=100),patch('doencaplay.app.messagebox.askyesno',return_value=True),patch('doencaplay.app.pairing.approve',return_value=True) as approve:
+            App.select_pairing(ui,('admin','secret',[row],'active'))
+            kind,action=ui.network_task.call_args.args
+            self.assertEqual(kind,'pair-result')
+            self.assertTrue(action())
+            approve.assert_called_once_with('admin','secret','a'*32,'0042','Amigo')
+    def test_stale_invite_never_approved(self):
+        ui=MagicMock()
+        ui.room_code='new'
+        ui.managed_host_active.return_value=True
+        with patch('doencaplay.app.messagebox.askyesno') as confirm:
+            App.select_pairing(ui,('admin','secret',[],'old'))
+            confirm.assert_not_called()
+            ui.network_task.assert_not_called()

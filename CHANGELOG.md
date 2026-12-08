@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0a8 (sem PIN manual)
+- Convite DP4 com PIN interno aleatório, prazo de autorização de 10 minutos e consumo após aprovação.
+- Moonlight recebe PIN automaticamente; host confirma o amigo sem digitar números.
+- Testes de convite, comando e aprovação seletiva. Sem desativar autenticação ou mudar conectividade.
+
 ## 2.3.0a7 (laboratório de rede direta)
 - Teste de PCP com DNAT efetivo, IPv6 roteado, TCP/UDP e limpeza em namespaces.
 - Preserva rotas IPv6 na sessão, evita anunciar IPv6 quando o host foi aberto somente em IPv4.

@@ -1,0 +1,7 @@
+# 2.3 Alpha 8 — sem PIN manual, temporariamente
+
+Host: Criar partida, Copiar convite DP4, enviar em privado a um amigo por vez. Convidado: colar e Entrar. Moonlight usa o PIN interno aleatório do convite pelo parâmetro oficial --pin. Host: Autorizar amigo, credenciais locais se necessário, confirmar a solicitação esperada. Não precisa trocar nem digitar número. A janela original do Moonlight ainda pode exibir o PIN interno. Confirmar o sucesso, fechar a janela e marcar Já autorizei, então Entrar. Após uma aprovação bem-sucedida o convite fica consumido para novas autorizações; Copiar convite gera um novo PIN para o próximo amigo. A janela de autorização expira em 10 minutos no host. Convidados já pareados podem reconectar com o descritor anterior, e o acesso pode ser revogado pelo painel de convidados.
+
+O DP4 contém um PIN de quatro dígitos em base64, NÃO é autenticação forte nem criptografia. Não publicar o convite. O PIN pode aparecer no comando do processo local ou na interface do Moonlight; a confirmação explícita do host é obrigatória. Não expor administração, não aprovar automaticamente qualquer solicitação, não usar PIN fixo. Nenhuma alteração de portas, relay ou firewall. Os testes cobrem parsing, comando, confirmação e estado obsoleto; não demonstram pareamento físico bem-sucedido. Se o host não estiver alcançável, retirar o PIN não resolverá NAT/CGNAT.
+
+Referência do parâmetro --pin: https://github.com/moonlight-stream/moonlight-qt/blob/v6.2.0/app/cli/commandlineparser.cpp

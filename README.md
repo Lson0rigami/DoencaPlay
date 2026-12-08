@@ -1,4 +1,4 @@
-# Doencaplay — 2.3.0a7
+# Doencaplay — 2.3.0a8
 
 Jogue com amigos: host Linux, convidado Windows. O próprio computador hospeda o streaming e o chat. Sunshine e Moonlight são motores oficiais preparados pelo aplicativo quando necessários, não uma instalação manual obrigatória. A conexão direta exige rede alcançável; não há VPS obrigatória nem solução universal de CGNAT.
 
@@ -56,3 +56,5 @@ Interface roxa com menu lateral, chat integrado, painel de controles e status re
 2.3 alpha 6: convites DP3 com até três rotas IPv4/IPv6 globais, seleção concorrente e uma tentativa adicional. IPv6 depende de conectividade e firewall dos dois lados. Host Internet habilita dual stack mediante consentimento. Chat IPv6/convite unificado ainda pendente.
 
 2.3 alpha 7: laboratório isolado de PCP com DNAT real, IPv6, TCP/UDP e limpeza; instalador Linux com caminho current e versão confirmada pelo próprio executável.
+
+2.3 Alpha 8: [modo temporário sem PIN manual](docs/no-manual-pin.md). Convite DP4, aprovação por clique, sem troca de números. Pareamento interno e confirmação do host preservados.
