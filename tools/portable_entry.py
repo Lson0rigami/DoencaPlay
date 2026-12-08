@@ -3,6 +3,9 @@ from pathlib import Path
 from doencaplay import __version__
 
 def main():
+    if len(sys.argv)==3 and sys.argv[1]=='--version-file':
+        Path(sys.argv[2]).write_text(__version__,encoding='utf-8')
+        return
     # File-based self-test also works for Windows GUI executables without stdout.
     if len(sys.argv) == 3 and sys.argv[1] == '--self-test':
         import tkinter

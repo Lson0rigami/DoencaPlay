@@ -11,3 +11,6 @@ Fallback PCP (RFC 6887) quando não é possível descobrir IGD. Gateway local se
 
 ## Alpha 6
 O modo Internet inicia Sunshine com address_family=both e tenta IPv4 (UPnP/PCP) e IPv6 global local. Convite DP3 contém até três endereços globais e o app; cliente testa em paralelo e escolhe a primeira rota TCP alcançável, repetindo uma vez se necessário. DP1 e DP2 permanecem aceitos. IPv6 não implica abertura de firewall; não é garantia de entrada. O fluxo avançado e o chat ainda usam formatos anteriores. Teste físico com IPv6, UDP e Moonlight pendente. Host já iniciado manualmente em IPv4 pode exigir reinício para dual-stack.
+
+## Alpha 7
+CI em três namespaces com gateway PCP simulado que aplica DNAT real via iptables; visitante sem rota IPv4 ao host verifica TCP e UDP pelo IPv4 externo, IPv6 roteado e remoção das regras. Endereços de teste ficam isolados. Não é teste de Sunshine/Moonlight completo, operadora ou roteador doméstico. Instalação Linux passa a usar atalho current e verifica versão. Host já aberto em IPv4 deve ser encerrado antes de criar partida Internet.

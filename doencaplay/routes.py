@@ -72,7 +72,10 @@ def select(candidates,app,paired):
     def probe(candidate):
         address,direct=candidate
         for attempt in range(2):
-            ports=network.check_host(address,direct)
+            try:
+                ports=network.check_host(address,direct)
+            except (OSError,ValueError):
+                ports={47989:False,47984:False}
             if all(ports.values()):
                 return address, direct, ports
             if not attempt:

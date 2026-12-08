@@ -40,6 +40,8 @@ class App(tk.Tk):
         style.configure('Section.TLabel',font=('TkDefaultFont',15,'bold'),foreground='#e9d6ff')
         style.configure('Nav.TButton',anchor='w',padding=(12,10))
         self.mapping=None
+        self.room_v6=()
+        self.host_dual_stack=False
         self.mapping_cleanup=None
         self.session_started=None
         self.session_elapsed=tk.StringVar(value='—')
@@ -407,18 +409,20 @@ class App(tk.Tk):
 
     def load_invite(self):
         try:
-            host, app, direct = invite.decode_any(self.invite_code.get())
+            candidates,app=invite.decode_routes(self.invite_code.get())
+            host,direct=candidates[0]
             self.direct.set(direct)
             self.host_ip.set(host)
             self.app_name.set(app)
-            self.status.set('Convite carregado. Confira o endereço e clique em Entrar.')
+            self.status.set('Convite carregado. Use Entrar na tela principal para escolher a melhor rota.')
         except ValueError as exc:
             messagebox.showerror('Doencaplay', str(exc))
 
     def paste_and_join(self):
         try:
             code=self.clipboard_get()
-            host,app,direct=invite.decode_any(code)
+            candidates,app=invite.decode_routes(code)
+            host,direct=candidates[0]
         except (tk.TclError,ValueError):
             messagebox.showerror('Doencaplay','Copie um convite válido do seu amigo.')
             return
@@ -426,8 +430,8 @@ class App(tk.Tk):
         self.host_ip.set(host)
         self.app_name.set(app)
         self.direct.set(direct)
-        if messagebox.askyesno('Conectar',f'Entrar na partida {app} em {host}?'):
-            self.join()
+        if messagebox.askyesno('Conectar',f'Entrar na partida {app}?'):
+            self.simple_join()
 
     def reflow_dashboard(self,event):
         wide=event.width>=760
@@ -496,8 +500,11 @@ class App(tk.Tk):
     def discover_room(self,kind):
         if not self.managed_host_active():
             return
+        if kind=='internet' and not self.host_dual_stack:
+            self.room_info.set('Encerre o servidor atual e crie uma partida Internet para habilitar IPv4/IPv6.')
+            return
         if kind=='internet' and self.mapping is not None and not self.mapping.error:
-            self.set_direct_room(self.mapping.public,self.mapping,())
+            self.set_direct_room(self.mapping.public,self.mapping,self.room_v6)
             return
         self.release_mapping()
         cleanup=self.mapping_cleanup
@@ -534,6 +541,7 @@ class App(tk.Tk):
     def set_direct_room(self,address,lease,v6,warning=''):
         if not self.managed_host_active():
             return
+        self.room_v6=tuple(v6)
         candidates=([address] if address else [])+list(v6)
         self.host_ip.set(address or v6[0])
         self.direct.set(True)
@@ -589,7 +597,7 @@ class App(tk.Tk):
         host,app,direct,paired,ports=result
         if not host or not all(ports.values()):
             self.status.set('Não foi possível alcançar o host. Verifique NAT/firewall antes de parear.')
-            detail=('O convite não atravessa CGNAT sozinho. Confiram o acesso de entrada no roteador do host ou usem uma rede privada já conectada.' if direct else 'Confirme que os dois computadores estão na mesma rede local ou VPN e que o firewall permite o streaming.')
+            detail=('Nenhuma rota IPv4/IPv6 respondeu. Tente hospedar no outro computador; CGNAT ou firewall podem impedir a entrada.' if direct else 'Confirme que os dois computadores estão na mesma rede local e que o firewall permite o streaming.')
             messagebox.showerror('Conexão indisponível','Seu amigo não está acessível nas portas de streaming. '+detail+' Não é necessário repetir o PIN.',parent=self)
             return
         self.host_ip.set(host)
@@ -771,6 +779,7 @@ class App(tk.Tk):
             self.launch('Sunshine',lambda:hosting.start(mouse=mouse,keyboard=keyboard,video_mode=video_mode,dual_stack=dual_stack))
             process = self.processes.get('Sunshine')
             if process is not None and process.poll() is None and not self.host_ready_pending:
+                self.host_dual_stack=dual_stack
                 self.host_ready_pending = True
                 self.after(500,lambda: self.wait_for_host(process,80,on_ready))
         self.ensure_engine('sunshine', launch_host)
@@ -957,6 +966,8 @@ class App(tk.Tk):
                     continue
                 if name == 'Sunshine':
                     self.release_mapping()
+                    self.host_dual_stack=False
+                    self.room_v6=()
                     self.room_code=None
                     self.room_info.set('Partida encerrada. Crie uma nova partida.')
                     self.simple_copy_button.state(['disabled'])

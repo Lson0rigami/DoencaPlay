@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0a7 (laboratório de rede direta)
+- Teste de PCP com DNAT efetivo, IPv6 roteado, TCP/UDP e limpeza em namespaces.
+- Preserva rotas IPv6 na sessão, evita anunciar IPv6 quando o host foi aberto somente em IPv4.
+- Atalho Linux estável current e confirmação de versão na instalação.
+- CI e teste físico ainda necessários.
+
 ## 2.3.0a6 (rotas diretas IPv4/IPv6)
 - Convite DP3 com múltiplas rotas públicas, seleção concorrente e retry limitado.
 - Dual stack no modo Internet, sem alteração automática de firewall.
