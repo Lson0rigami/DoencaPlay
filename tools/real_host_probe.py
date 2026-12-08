@@ -55,6 +55,25 @@ def main():
                 else:
                     raise AssertionError('Initial admin setup unexpectedly accepted twice')
                 assert pairing.clients('ci-admin',password)==[], 'Original credentials no longer work'
+                from doencaplay import chat
+                room=chat.ChatServer(bind='127.0.0.1',port=0)
+                try:
+                    host=chat.Client('127.0.0.1',room.room.host_token,room.fingerprint,room.port)
+                    guest=chat.Client('127.0.0.1',room.room.guest_token,room.fingerprint,room.port)
+                    host.send('Host','Ready')
+                    guest.send('Player 2','Oi!')
+                    assert [m['message'] for m in host.messages()]==['Ready','Oi!']
+                    assert guest.messages()==host.messages()
+                    bad=chat.Client('127.0.0.1',secrets.token_urlsafe(32),room.fingerprint,room.port)
+                    try:
+                        bad.messages()
+                    except ValueError:
+                        pass
+                    else:
+                        raise AssertionError('Chat accepted wrong token')
+                    print('PASS: real TLS chat, two clients, delivery and authentication.',flush=True)
+                finally:
+                    room.close()
                 print('PASS: real engine startup, pinned TLS certificate, administrator setup, authenticated list, rejected invalid password and second bootstrap.',flush=True)
             finally:
                 if process.poll() is None:

@@ -1,4 +1,4 @@
-# Primeira partida — Doencaplay 2.0 RC1
+# Primeira partida — Doencaplay 2.0 RC3
 
 ## Instalar
 Baixe o pacote Linux e Windows da mesma execução aprovada em https://github.com/Lson0rigami/DoencaPlay/actions. Extraia o ZIP completo. No Linux, execute bash linux-install.sh ou chmod +x Doencaplay && ./Doencaplay. No Windows, execute INSTALAR-WINDOWS.cmd ou abra Doencaplay.exe. Não é preciso instalar Python, Sunshine ou Moonlight separadamente; o aplicativo oferece preparar os motores oficiais no primeiro uso.
@@ -17,3 +17,6 @@ Baixe o pacote Linux e Windows da mesma execução aprovada em https://github.co
 5. Joguem por 15 minutos, registrem imagem, áudio, comandos, latência e desconexões. Encerre o servidor ao terminar.
 
 Se o host estiver atrás de CGNAT, o servidor local não garante entrada pela internet. LAN funciona sem VPN; internet exige caminho alcançável. Não desative criptografia nem exponha a administração para contornar erros. Esta é uma candidata: consulte docs/release-gate.md.
+
+## Chat opcional
+Após abrir o servidor e escolher o endereço, use Abrir chat / copiar convite. Envie o código DPCHAT1 ao amigo separadamente do convite de jogo. Ele usa Entrar no chat. Consulte [chat](chat.md) para requisitos da porta TCP 48020 e segurança.

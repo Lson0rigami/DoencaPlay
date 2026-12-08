@@ -1,27 +1,32 @@
-"""Minimal cross-platform desktop launcher. No network listener of its own."""
+"""Doencaplay desktop launcher and optional self-hosted text chat."""
 import sys
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 import webbrowser
 import threading
 import queue
-from . import __version__, streaming, invite, network, doctor, components, hosting, pairing, nat, readiness
+from . import __version__, streaming, invite, network, doctor, components, hosting, pairing, nat, readiness, chat
+from .chat_ui import ChatWindow
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f'Doencaplay {__version__}')
-        self.geometry('740x690')
-        self.minsize(700, 640)
-        self.configure(bg='#11151d')
+        self.geometry('790x740')
+        self.minsize(740, 670)
+        self.configure(bg='#171321')
         style = ttk.Style(self)
         style.theme_use('clam')
-        style.configure('.', background='#11151d', foreground='#e7eaf0',
-                        fieldbackground='#252c39', font=('TkDefaultFont', 11))
-        style.configure('TButton', background='#283448', padding=9)
-        style.map('TButton', background=[('active', '#3a4d69')])
-        style.configure('Title.TLabel', font=('TkDefaultFont', 24, 'bold'))
+        style.configure('.', background='#171321', foreground='#e7eaf0',
+                        fieldbackground='#281f37', font=('TkDefaultFont', 11))
+        style.configure('TButton', background='#352746', padding=9)
+        style.map('TButton', background=[('active', '#533b70')])
+        style.configure('Title.TLabel',font=('TkDefaultFont',24,'bold'),foreground='#d5b4ff')
+        style.configure('Accent.TButton',background='#7041a5',foreground='#ffffff',padding=10)
+        style.map('Accent.TButton',background=[('active','#9259ca')])
+        style.configure('TLabelframe',background='#171321',bordercolor='#57416f')
+        style.configure('TLabelframe.Label',foreground='#c8a8f0')
         self.status = tk.StringVar(value='Pronto para hospedar ou conectar • preparação integrada')
         self.host_ip = tk.StringVar()
         self.direct = tk.BooleanVar(value=False)
@@ -34,6 +39,8 @@ class App(tk.Tk):
         self.setup_continuation = None
         self.host_ready_pending = False
         self.mode = None
+        self.chat_server = None
+        self.chat_windows = []
         self.server_status = tk.StringVar(value='Servidor fechado')
         frame = ttk.Frame(self, padding=24)
         frame.pack(fill='both', expand=True)
@@ -42,8 +49,8 @@ class App(tk.Tk):
         ttk.Label(frame,textvariable=self.server_status).pack(anchor='w',pady=(0,10))
         modes = ttk.Frame(frame)
         modes.pack(fill='x',pady=(0,12))
-        ttk.Button(modes,text='Hospedar',command=lambda:self.show_mode('host')).pack(side='left',fill='x',expand=True,padx=(0,4))
-        ttk.Button(modes,text='Jogar com amigo',command=lambda:self.show_mode('client')).pack(side='left',fill='x',expand=True,padx=(4,0))
+        ttk.Button(modes,text='Hospedar',style='Accent.TButton',command=lambda:self.show_mode('host')).pack(side='left',fill='x',expand=True,padx=(0,4))
+        ttk.Button(modes,text='Jogar com amigo',style='Accent.TButton',command=lambda:self.show_mode('client')).pack(side='left',fill='x',expand=True,padx=(4,0))
         self.setup = setup = ttk.Frame(frame)
         setup.pack(fill='x', pady=(0, 10))
         ttk.Button(setup, text='Preparar componentes (opcional)', command=self.prepare_engine).pack(side='left')
@@ -96,7 +103,13 @@ class App(tk.Tk):
         self.load_button.grid(row=1,column=1,sticky='ew',pady=(7,0),padx=(6,0))
         self.quick_button=ttk.Button(room,text='Colar e conectar',command=self.paste_and_join)
         self.quick_button.grid(row=2,column=0,columnspan=2,sticky='ew',pady=(7,0))
-        ttk.Label(frame, textvariable=self.status, wraplength=480).pack(anchor='w', pady=16)
+        chatbar=ttk.LabelFrame(frame,text='Chat da partida',padding=10)
+        chatbar.pack(fill='x',pady=(10,0))
+        self.chat_host_button=ttk.Button(chatbar,text='Abrir chat / copiar convite',style='Accent.TButton',command=self.open_host_chat)
+        self.chat_host_button.pack(side='left',padx=(0,6))
+        ttk.Button(chatbar,text='Entrar no chat',command=self.join_chat).pack(side='left')
+        ttk.Button(chatbar,text='Encerrar chat',command=self.close_chat).pack(side='left',padx=6)
+        ttk.Label(frame, textvariable=self.status, wraplength=670).pack(anchor='w', pady=10)
         ttk.Label(frame, text='LAN ou conexão direta autorizada. Pareamento obrigatório.').pack(anchor='w')
         self.after(500, self.poll_processes)
         self.after(150, self.poll_network)
@@ -110,6 +123,58 @@ class App(tk.Tk):
         menu.add_cascade(label='Ajuda', menu=help_menu)
         self.config(menu=menu)
         self.show_mode('host' if sys.platform.startswith('linux') else 'client')
+
+    def open_host_chat(self):
+        if not self.managed_host_active() or not streaming.local_host_running():
+            messagebox.showinfo('Chat','Abra o servidor de jogo e aguarde a inicialização.')
+            return
+        try:
+            address=hosting.public_ip(self.host_ip.get()) if self.direct.get() else streaming.private_ip(self.host_ip.get())
+            if address.startswith('127.'):
+                raise ValueError('Escolha o IP acessível ao amigo em Meus IPs.')
+            if self.chat_server is None:
+                if not messagebox.askyesno('Chat da partida','Abrir chat protegido na porta TCP 48020? O convite do chat é uma credencial: envie somente aos amigos. Na internet, a porta também precisa ser alcançável; nenhuma regra será criada automaticamente.'):
+                    return
+                self.chat_server=chat.ChatServer()
+            code=self.chat_server.invitation(address)
+            self.clipboard_clear()
+            self.clipboard_append(code)
+            self.status.set('Convite de chat copiado. Envie em privado, separado do convite de jogo.')
+            if not any(w.winfo_exists() for w in self.chat_windows):
+                client=chat.Client('127.0.0.1',self.chat_server.room.host_token,self.chat_server.fingerprint)
+                self.chat_windows.append(ChatWindow(self,client,'Host'))
+        except (OSError,ValueError,RuntimeError) as exc:
+            messagebox.showerror('Chat',str(exc))
+
+    def join_chat(self):
+        code=simpledialog.askstring('Chat','Cole o convite DPCHAT1 enviado pelo host:',parent=self)
+        if not code:
+            return
+        try:
+            host,token,fp=chat.decode(code)
+            name=simpledialog.askstring('Chat','Seu apelido (até 24 caracteres):',parent=self)
+            if not name:
+                return
+            name=chat.clean(name,24)
+            if not messagebox.askyesno('Chat',f'Entrar no chat do amigo em {host}?'):
+                return
+            self.chat_windows=[w for w in self.chat_windows if w.winfo_exists()]
+            if self.chat_windows:
+                messagebox.showinfo('Chat','Feche o chat atual antes de entrar em outro.')
+                return
+            self.chat_windows.append(ChatWindow(self,chat.Client(host,token,fp),name))
+        except (ValueError,OSError) as exc:
+            messagebox.showerror('Chat',str(exc))
+
+    def close_chat(self):
+        for win in self.chat_windows:
+            if win.winfo_exists():
+                win.close()
+        self.chat_windows=[]
+        server,self.chat_server=self.chat_server,None
+        if server:
+            threading.Thread(target=server.close,daemon=True).start()
+        self.status.set('Chat encerrado. O histórico e o convite da sessão expiram.')
 
     def configure_host(self):
         if sys.platform.startswith('linux'):
@@ -155,6 +220,7 @@ class App(tk.Tk):
         if not messagebox.askyesno('Doencaplay', 'Encerrar o Sunshine iniciado aqui? As transmissões serão interrompidas.'):
             return
         try:
+            self.close_chat()
             process.terminate()
             self.stopping_host = process
             self.status.set('Solicitando encerramento do Sunshine...')
@@ -220,6 +286,7 @@ class App(tk.Tk):
             self.app_name.set('Desktop')
             self.direct.set(False)
         self.mode=mode
+        self.chat_host_button.state(['!disabled'] if mode=='host' else ['disabled'])
         self.host_box.pack_forget()
         for widget in (self.join_button,self.pair_button,self.load_button,self.quick_button):
             widget.grid_remove() if mode=='host' else widget.grid()
@@ -484,6 +551,8 @@ class App(tk.Tk):
         for name, process in list(self.processes.items()):
             result = process.poll()
             if result is not None:
+                if name == 'Sunshine' and self.chat_server is not None:
+                    self.close_chat()
                 self.status.set(hosting.startup_problem(result) if name == 'Sunshine' and result != 0 else f'{name} encerrado (código {result}).')
                 del self.processes[name]
         self.after(500, self.poll_processes)
@@ -498,12 +567,14 @@ class App(tk.Tk):
             if not messagebox.askyesno('Doencaplay','Encerrar a hospedagem e fechar o Doencaplay?'):
                 return
             try:
+                self.close_chat()
                 host.terminate()
                 self.status.set('Encerrando servidor...')
                 self.after(200,lambda: self.finish_close(host,25))
             except OSError as exc:
                 messagebox.showerror('Doencaplay',str(exc))
             return
+        self.close_chat()
         self.destroy()
 
     def finish_close(self, host, retries):

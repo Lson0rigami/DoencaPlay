@@ -1,0 +1,7 @@
+# Chat de texto — 2.0 RC3
+
+O chat é opcional, separado do convite de streaming. Abra o servidor do jogo, informe o IP acessível ao amigo, clique Abrir chat / copiar convite e envie o código DPCHAT1 em privado. Seu amigo abre Entrar no chat, cola o código e escolhe um apelido. O código é uma credencial compartilhada da sessão. Não publique o convite. O host encerra a sala pelo botão Encerrar chat; isso revoga todos os convites e elimina o histórico em memória. O chat termina ao parar o servidor. A lista de mensagens não representa presença no jogo; apelidos de convidados não são identidades verificadas.
+
+O chat usa TCP 48020, TLS 1.2 ou superior com certificado do perfil do host fixado pelo convite, token aleatório de 256 bits, histórico de até 100 mensagens, limite de 400 caracteres e limite de envio. O host é identificado por token separado; um convidado não pode se tornar host por apelido. Não há persistência de mensagens. O host pode ler as mensagens; não é criptografia ponta a ponta entre convidados. Não há encaminhamento automático de portas. Pela internet, é preciso que a porta seja alcançável além das portas de streaming; em CGNAT não há garantia. Na LAN ou rede privada existente, não precisa abrir portas no roteador. Não exponha a porta administrativa do Sunshine.
+
+O teste de integração usa o certificado real do Sunshine e dois clientes de chat no mesmo runner. Não comprova uma conexão física entre redes ou uma sessão de streaming. Se o chat falhar, o jogo continua independente.

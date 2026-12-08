@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0rc3 (candidata de primeiro teste)
+- Identidade roxa e chat de texto opcional hospedado no próprio PC, janela integrada e convite separado.
+- TLS com pinagem, token de sessão, histórico temporário limitado e encerramento junto ao host.
+- Testes unitários e integração TLS com certificado do Sunshine real; sem alegar teste físico aprovado.
+- Documentação de instalação e primeira partida atualizada.
+
 ## 2.0.0rc2 (candidata)
 - Corrige libOpenGL ausente no runner, amplia bibliotecas gráficas e testa carregamento do motor real antes da API.
 - Captura stderr de inicialização e identifica bibliotecas ausentes; diagnóstico de EGL/OpenGL no host.
