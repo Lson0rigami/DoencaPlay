@@ -3,15 +3,15 @@ import sys
 import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
-from . import __version__, streaming
+from . import __version__, streaming, invite
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f'LinkPlay {__version__} Alpha')
-        self.geometry('620x450')
-        self.minsize(480, 390)
+        self.geometry('650x570')
+        self.minsize(520, 490)
         self.configure(bg='#11151d')
         style = ttk.Style(self)
         style.theme_use('clam')
@@ -23,6 +23,7 @@ class App(tk.Tk):
         self.status = tk.StringVar(value='Pronto • motores externos necessários')
         self.host_ip = tk.StringVar()
         self.app_name = tk.StringVar(value='Desktop')
+        self.invite_code = tk.StringVar()
         self.processes = {}
         frame = ttk.Frame(self, padding=24)
         frame.pack(fill='both', expand=True)
@@ -46,6 +47,12 @@ class App(tk.Tk):
         ttk.Button(client, text='Entrar', command=self.join).grid(row=2, column=0, sticky='ew')
         ttk.Button(client, text='Abrir Moonlight / parear',
                    command=lambda: self.launch('Moonlight', streaming.open_client)).grid(row=2, column=1, sticky='ew', padx=8)
+        room = ttk.LabelFrame(frame, text='Convite manual • não substitui o pareamento', padding=12)
+        room.pack(fill='x', pady=(12, 0))
+        room.columnconfigure(0, weight=1)
+        ttk.Entry(room, textvariable=self.invite_code).grid(row=0, column=0, columnspan=2, sticky='ew')
+        ttk.Button(room, text='Gerar e copiar', command=self.copy_invite).grid(row=1, column=0, sticky='ew', pady=(7,0))
+        ttk.Button(room, text='Carregar convite', command=self.load_invite).grid(row=1, column=1, sticky='ew', pady=(7,0), padx=(6,0))
         ttk.Label(frame, textvariable=self.status, wraplength=480).pack(anchor='w', pady=16)
         ttk.Label(frame, text='Use uma rede privada. Qualidade e pareamento nos motores.').pack(anchor='w')
         self.after(500, self.poll_processes)
@@ -72,6 +79,25 @@ class App(tk.Tk):
     def join(self):
         self.launch('Moonlight', lambda: streaming.open_client(
             streaming.private_ip(self.host_ip.get()), self.app_name.get()))
+
+    def copy_invite(self):
+        try:
+            code = invite.encode(self.host_ip.get(), self.app_name.get())
+            self.invite_code.set(code)
+            self.clipboard_clear()
+            self.clipboard_append(code)
+            self.status.set('Convite copiado. Compartilhe somente com amigos.')
+        except ValueError as exc:
+            messagebox.showerror('LinkPlay', str(exc))
+
+    def load_invite(self):
+        try:
+            host, app = invite.decode(self.invite_code.get())
+            self.host_ip.set(host)
+            self.app_name.set(app)
+            self.status.set('Convite carregado. Confira o endereço e clique em Entrar.')
+        except ValueError as exc:
+            messagebox.showerror('LinkPlay', str(exc))
 
     def poll_processes(self):
         for name, process in list(self.processes.items()):

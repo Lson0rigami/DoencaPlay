@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (alpha)
+- Convites manuais com endereço privado e nome do aplicativo.
+- Geração, cópia e carregamento na interface; confirmação manual antes de conectar.
+- Testes de round-trip e rejeição de dados inválidos.
+- Não inclui serviço de salas, autenticação própria do streaming ou NAT traversal.
+
 ## 0.3.0 (alpha)
 - Interface desktop Tkinter para hospedar, configurar, parear e conectar.
 - Monitoramento de processos e mensagens de erro; sem alegar status real de streaming.
