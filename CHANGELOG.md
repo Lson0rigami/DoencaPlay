@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0a1 (alpha)
+- Builds portáteis Linux x86_64 e Windows com autoteste do binário empacotado.
+- ZIP distribuível e manifesto SHA-256, guia de instalação e alternativa Python.
+- Motores externos não incluídos; binários não assinados.
+
 ## 0.6.0a2 (instável)
 - Renomeação do aplicativo, pacote, comandos, gamepads, testes, documentação e builds para Doencaplay.
 - Convites DP1 com leitura retrocompatível de LP1.

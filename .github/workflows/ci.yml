@@ -41,18 +41,39 @@ jobs:
       - run: bash tools/test_network.sh
       - run: PYTHONPATH=. xvfb-run -a python tools/gui_smoke.py
 
-  portable-windows:
-    runs-on: windows-latest
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform: linux
+          - os: windows-latest
+            platform: windows
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth python3-tk
       - run: python -m pip install "pyinstaller>=6,<7"
       - run: python -m PyInstaller --noconfirm --clean --windowed --onedir --name Doencaplay --paths . tools/portable_entry.py
-      - run: |
-          if (!(Test-Path dist/Doencaplay/Doencaplay.exe)) { throw "Executable missing" }
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $result = Join-Path $PWD "portable-result.txt"
+          $process = Start-Process -FilePath ".\dist\Doencaplay\Doencaplay.exe" -ArgumentList "--self-test", ('"' + $result + '"') -PassThru
+          if (!$process.WaitForExit(30000)) { $process.Kill(); throw "Self-test timed out" }
+          if ($process.ExitCode -ne 0 -or !(Test-Path $result)) { throw "Self-test failed" }
+          if ((Get-Content $result -Raw).Trim() -ne (python -c "from doencaplay import __version__; print(__version__)").Trim()) { throw "Version mismatch" }
+      - if: runner.os == 'Linux'
+        run: |
+          timeout 30s xvfb-run -a ./dist/Doencaplay/Doencaplay --self-test portable-result.txt
+          test "$(cat portable-result.txt)" = "$(python -c 'from doencaplay import __version__; print(__version__)')"
+      - run: python -m tools.package_portable ${{ matrix.platform }}
       - uses: actions/upload-artifact@v4
         with:
-          name: Doencaplay-Windows-0.6.0a2
-          path: dist/Doencaplay/
+          name: Doencaplay-${{ matrix.platform }}-portable
+          path: packages/*

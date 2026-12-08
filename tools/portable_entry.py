@@ -1,4 +1,21 @@
-from doencaplay.app import main
+import sys
+from pathlib import Path
+from doencaplay import __version__
+
+def main():
+    # File-based self-test also works for Windows GUI executables without stdout.
+    if len(sys.argv) == 3 and sys.argv[1] == '--self-test':
+        import tkinter
+        from doencaplay import streaming, invite
+        root = tkinter.Tk()
+        root.withdraw()
+        root.update_idletasks()
+        root.destroy()
+        assert invite.decode(invite.encode('100.64.1.2')) == ('100.64.1.2', 'Desktop')
+        Path(sys.argv[2]).write_text(__version__, encoding='utf-8')
+        return
+    from doencaplay.app import main as launch
+    launch()
 
 if __name__ == '__main__':
     main()
