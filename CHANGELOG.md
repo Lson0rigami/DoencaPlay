@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0a1 (alpha)
+- Instalação local sem privilégios e atalhos Linux/Windows incluídos no ZIP.
+- Mantém versões anteriores e dados de usuário; não altera políticas PowerShell.
+- Alternativa portátil continua disponível. Scripts ainda exigem validação de instalação real.
+
 ## 1.8.0a1 (alpha)
 - Interface por modo, ocultando ações de convidado quando se hospeda e vice-versa.
 - Colar e conectar com confirmação; troca de modo limpa endereço e convite para evitar compartilhar destino errado.

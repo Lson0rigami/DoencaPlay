@@ -17,7 +17,10 @@ def build(platform):
         for item in sorted(source.rglob('*')):
             if item.is_file():
                 out.write(item, Path('Doencaplay') / item.relative_to(source))
-        for item in ('README.md', 'docs/first-play.md', 'docs/portable.md'):
+        installers = ('install/windows-install.ps1', 'install/INSTALAR-WINDOWS.cmd') if platform == 'windows' else ('install/linux-install.sh',)
+        for item in installers:
+            out.write(item, Path('Doencaplay') / Path(item).name)
+        for item in ('README.md', 'docs/first-play.md', 'docs/portable.md', 'docs/install.md'):
             out.write(item, Path('Doencaplay') / item)
     digest = hashlib.sha256()
     with archive.open('rb') as stream:
