@@ -7,7 +7,8 @@ import sys
 from . import components, external, streaming
 
 REQUIRED = {'upnp':'disabled','origin_web_ui_allowed':'pc','wan_encryption_mode':'2',
-            'lan_encryption_mode':'2','address_family':'ipv4','port':'47989'}
+            'lan_encryption_mode':'2','address_family':'ipv4','port':'47989',
+            'keyboard':'disabled','mouse':'disabled','native_pen_touch':'disabled'}
 
 def public_ip(value):
     ip = ipaddress.IPv4Address(value.strip())
@@ -18,12 +19,19 @@ def public_ip(value):
 def profile(directory=None):
     directory = Path(directory) if directory is not None else components.root().parent / 'host'
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    directory = directory.resolve()
+    credentials = directory / 'credentials'
+    credentials.mkdir(mode=0o700, exist_ok=True)
+    settings = dict(REQUIRED, file_state=str(directory/'sunshine_state.json'),
+                    credentials_file=str(directory/'sunshine_state.json'),
+                    file_apps=str(directory/'apps.json'), log_path=str(directory/'sunshine.log'),
+                    pkey=str(credentials/'cakey.pem'), cert=str(credentials/'cacert.pem'))
     path = directory / 'sunshine.conf'
     existing = path.read_text(encoding='utf-8') if path.exists() else ''
     # Keep unrelated settings in the Doencaplay profile, not in external Sunshine config.
     lines = [line for line in existing.splitlines()
-             if line.split('=',1)[0].strip() not in REQUIRED]
-    lines.extend(f'{key} = {value}' for key,value in REQUIRED.items())
+             if line.split('=',1)[0].strip() not in settings]
+    lines.extend(f'{key} = {value}' for key,value in settings.items())
     fd, tmp = tempfile.mkstemp(prefix='host-',dir=directory)
     try:
         with os.fdopen(fd,'w',encoding='utf-8') as out:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0a1 (alpha)
+- Preparação automática consentida ao hospedar/conectar, com continuidade após download.
+- Origem oficial exata dos arquivos fixados e teste de download real no CI.
+- Perfil com estado, certificados e credenciais separados; entrada remota limitada a gamepads por padrão.
+- Feedback de inicialização do servidor; configuração/PIN ainda na interface local do motor.
+
 ## 1.2.0a1 (alpha)
 - Servidor de streaming hospedado pelo próprio PC, perfil separado com criptografia obrigatória e administração local.
 - Convites DP2 para IPv4 público, confirmação explícita, DP1 e LP1 preservados.

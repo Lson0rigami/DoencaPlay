@@ -15,7 +15,7 @@ import zipfile
 
 LIMIT = 512 * 1024 * 1024
 SPECS = {
-    ('linux','sunshine'): ('LizardByte/Sunshine','v2026.914.233613',
+    ('linux','sunshine'): ('SunshineStream/Sunshine','v2026.914.233613',
                            'Sunshine_2026.914.233613_x86_64.AppImage'),
     ('win32','moonlight'): ('moonlight-stream/moonlight-qt','v6.2.0',
                             'MoonlightPortable-x64-6.2.0.zip'),
@@ -55,7 +55,7 @@ def command(name):
             return [str(paths[0])]
     return None
 
-def select_asset(release, asset):
+def select_asset(release, asset, repository=None, tag=None):
     matches = [a for a in release.get('assets', []) if a.get('name') == asset]
     if len(matches) != 1:
         raise ValueError('Arquivo oficial não encontrado na versão selecionada.')
@@ -70,6 +70,8 @@ def select_asset(release, asset):
             or not parts.path.endswith('/' + asset)
             or type(size) is not int or not 0 < size <= LIMIT):
         raise ValueError('Metadados ou SHA-256 do arquivo oficial inválidos.')
+    if repository and parts.path != f'/{repository}/releases/download/{tag}/{asset}':
+        raise ValueError('Origem do arquivo oficial divergente.')
     return url, digest[7:].lower(), size
 
 def extract_zip(archive, directory):
@@ -113,7 +115,7 @@ def install(name):
     release = json.loads(raw)
     if release.get('tag_name') != tag or release.get('draft') or release.get('prerelease'):
         raise ValueError('Versão oficial divergente.')
-    url, expected, size = select_asset(release, asset)
+    url, expected, size = select_asset(release, asset, repository, tag)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         tmp = Path(tmp)
         download = tmp / 'download'

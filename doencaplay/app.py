@@ -22,7 +22,7 @@ class App(tk.Tk):
         style.configure('TButton', background='#283448', padding=9)
         style.map('TButton', background=[('active', '#3a4d69')])
         style.configure('Title.TLabel', font=('TkDefaultFont', 24, 'bold'))
-        self.status = tk.StringVar(value='Experimental • motores externos necessários')
+        self.status = tk.StringVar(value='Pronto para hospedar ou conectar • preparação integrada')
         self.host_ip = tk.StringVar()
         self.direct = tk.BooleanVar(value=False)
         self.app_name = tk.StringVar(value='Desktop')
@@ -31,22 +31,24 @@ class App(tk.Tk):
         self.network_results = queue.Queue()
         self.network_busy = False
         self.stopping_host = None
+        self.setup_continuation = None
+        self.host_ready_pending = False
         frame = ttk.Frame(self, padding=24)
         frame.pack(fill='both', expand=True)
         ttk.Label(frame, text='Doencaplay', style='Title.TLabel').pack(anchor='w')
         ttk.Label(frame, text=f'{__version__} • Jogue com amigos').pack(anchor='w', pady=(0, 16))
         setup = ttk.Frame(frame)
         setup.pack(fill='x', pady=(0, 10))
-        ttk.Button(setup, text='Preparar motor de streaming', command=self.prepare_engine).pack(side='left')
-        ttk.Label(setup, text='Download oficial, uma vez').pack(side='left', padx=8)
+        ttk.Button(setup, text='Preparar componentes (opcional)', command=self.prepare_engine).pack(side='left')
+        ttk.Label(setup, text='Também prepara ao abrir a primeira partida').pack(side='left', padx=8)
         host_box = ttk.LabelFrame(frame, text='Hospedar • Linux', padding=12)
         host_box.pack(fill='x', pady=(0, 12))
         self.host_button = ttk.Button(host_box, text='Abrir servidor',
-                       command=lambda: self.launch('Sunshine', hosting.start))
+                       command=self.open_server)
         self.host_button.pack(side='left')
         if not sys.platform.startswith('linux'):
             self.host_button.state(['disabled'])
-        ttk.Button(host_box, text='Configurar', command=self.configure_host).pack(side='left', padx=8)
+        ttk.Button(host_box, text='Configurar / PIN', command=self.configure_host).pack(side='left', padx=8)
         ttk.Button(host_box, text='Parar host', command=self.stop_host).pack(side='left')
         client = ttk.LabelFrame(frame, text='Conectar • Windows / Linux', padding=12)
         client.pack(fill='x')
@@ -57,7 +59,7 @@ class App(tk.Tk):
         ttk.Entry(client, textvariable=self.app_name).grid(row=1, column=1, sticky='ew', padx=8)
         ttk.Button(client, text='Entrar', command=self.join).grid(row=2, column=0, sticky='ew')
         ttk.Button(client, text='Abrir Moonlight / parear',
-                   command=lambda: self.launch('Moonlight', streaming.open_client)).grid(row=2, column=1, sticky='ew', padx=8)
+                   command=lambda: self.ensure_engine('moonlight', lambda: self.launch('Moonlight', streaming.open_client))).grid(row=2, column=1, sticky='ew', padx=8)
         ttk.Checkbutton(client,text='Internet direta (IPv4 público)',variable=self.direct).grid(row=3,column=0,columnspan=2,sticky='w',pady=(8,0))
         net = ttk.Frame(frame)
         net.pack(fill='x', pady=(9,0))
@@ -116,7 +118,7 @@ class App(tk.Tk):
             return
         if direct and not messagebox.askyesno('Conexão direta', f'Conectar ao IP público {address}? Confirme que é o endereço do seu amigo e que ele iniciou o servidor protegido.'):
             return
-        self.launch('Moonlight', lambda: hosting.join(address,app) if direct else streaming.open_client(address,app))
+        self.ensure_engine('moonlight', lambda: self.launch('Moonlight', lambda: hosting.join(address,app) if direct else streaming.open_client(address,app)))
 
     def stop_host(self):
         process = self.processes.get('Sunshine')
@@ -169,12 +171,58 @@ class App(tk.Tk):
         except ValueError as exc:
             messagebox.showerror('Doencaplay', str(exc))
 
+    def open_server(self):
+        def launch_host():
+            self.launch('Sunshine', hosting.start)
+            process = self.processes.get('Sunshine')
+            if process is not None and process.poll() is None and not self.host_ready_pending:
+                self.host_ready_pending = True
+                self.after(500,lambda: self.wait_for_host(process,40))
+        self.ensure_engine('sunshine', launch_host)
+
+    def wait_for_host(self, process, retries):
+        if process.poll() is not None:
+            self.host_ready_pending = False
+            self.status.set('Servidor encerrou. Confira o diagnóstico e o log do motor.')
+        elif streaming.local_host_running():
+            self.host_ready_pending = False
+            self.status.set('Porta local do servidor respondeu. Configure/PIN e gere o convite. Vídeo ainda não confirmado.')
+        elif retries:
+            self.after(500,lambda: self.wait_for_host(process,retries-1))
+        else:
+            self.host_ready_pending = False
+            self.status.set('Servidor iniciado, mas a porta local não respondeu. Confira os logs.')
+
+    def ensure_engine(self, name, continuation):
+        if self.network_busy:
+            self.status.set('Já existe uma preparação ou diagnóstico em andamento.')
+            return
+        # Reuse an installed compatible engine when present; otherwise fetch the official portable component.
+        try:
+            streaming.engine_command(name)
+        except FileNotFoundError:
+            try:
+                repository, tag, asset = components.spec(name)
+            except ValueError as exc:
+                messagebox.showerror('Doencaplay',str(exc))
+                return
+            if not messagebox.askyesno('Primeira utilização',f'Preparar {name} {tag} do projeto oficial {repository}? O componente ficará na pasta local do Doencaplay.'):
+                return
+            self.setup_continuation = continuation
+            self.network_task('setup',lambda: components.install(name))
+        except OSError as exc:
+            messagebox.showerror('Doencaplay',str(exc))
+        else:
+            continuation()
+
     def prepare_engine(self):
         name = 'sunshine' if sys.platform.startswith('linux') else 'moonlight'
         try:
             repository, tag, asset = components.spec(name)
         except ValueError as exc:
             messagebox.showerror('Doencaplay', str(exc))
+            return
+        if self.network_busy:
             return
         if messagebox.askyesno('Doencaplay', f'Baixar {name} {tag} do projeto oficial {repository} para a pasta local do Doencaplay? Não será instalado como serviço nem executado automaticamente.'):
             self.network_task('setup', lambda: components.install(name))
@@ -210,9 +258,14 @@ class App(tk.Tk):
         else:
             self.network_busy = False
             if error:
-                self.status.set('Diagnóstico indisponível: ' + error)
+                if kind == 'setup':
+                    self.setup_continuation = None
+                self.status.set('Falha: ' + error)
             elif kind == 'setup':
                 self.status.set(result)
+                continuation, self.setup_continuation = self.setup_continuation, None
+                if continuation:
+                    continuation()
             elif kind == 'doctor':
                 import json
                 win = tk.Toplevel(self)
@@ -249,6 +302,10 @@ class App(tk.Tk):
         self.after(500, self.poll_processes)
 
     def close(self):
+        if self.network_busy and self.setup_continuation is not None:
+            if not messagebox.askyesno('Doencaplay','A preparação ainda não terminou. Fechar mesmo assim?'):
+                return
+            self.setup_continuation = None
         host = self.processes.get('Sunshine')
         if host is not None and host.poll() is None:
             if not messagebox.askyesno('Doencaplay','Encerrar a hospedagem e fechar o Doencaplay?'):
