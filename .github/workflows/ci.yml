@@ -91,3 +91,16 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m tools.verify_component
+
+  real-host-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth pulseaudio libva2 libva-drm2 libva-x11-2 libdrm2 libnuma1 libxcb1
+      - run: |
+          pulseaudio --start --exit-idle-time=-1
+          timeout 240s xvfb-run -a -s "-screen 0 1280x720x24" python -m tools.real_host_probe

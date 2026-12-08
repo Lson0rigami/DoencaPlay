@@ -47,16 +47,18 @@ class App(tk.Tk):
         ttk.Label(setup, text='Também prepara ao abrir a primeira partida').pack(side='left', padx=8)
         self.host_box = host_box = ttk.LabelFrame(frame, text='Hospedar • Linux', padding=12)
         host_box.pack(fill='x', pady=(0, 12))
-        self.host_button = ttk.Button(host_box, text='Abrir servidor',
+        host_actions = ttk.Frame(host_box)
+        host_actions.pack(fill='x')
+        self.host_button = ttk.Button(host_actions, text='Abrir servidor',
                        command=self.open_server)
         self.host_button.pack(side='left')
         if not sys.platform.startswith('linux'):
             self.host_button.state(['disabled'])
-        ttk.Button(host_box, text='Configurar / PIN', command=self.configure_host).pack(side='left', padx=8)
-        ttk.Button(host_box, text='Parar host', command=self.stop_host).pack(side='left')
-        ttk.Button(host_box, text='Aprovar PIN', command=self.open_pairing).pack(side='left',padx=6)
+        ttk.Button(host_actions, text='Configurar / PIN', command=self.configure_host).pack(side='left', padx=8)
+        ttk.Button(host_actions, text='Parar host', command=self.stop_host).pack(side='left')
+        ttk.Button(host_actions, text='Aprovar PIN', command=self.open_pairing).pack(side='left',padx=6)
         host_tools = ttk.Frame(host_box)
-        host_tools.pack(side='bottom',fill='x')
+        host_tools.pack(fill='x',pady=(7,0))
         ttk.Button(host_tools,text='Criar acesso local',command=self.create_admin).pack(side='left')
         ttk.Button(host_tools,text='Convidados',command=self.open_guests).pack(side='left',padx=6)
         self.client = client = ttk.LabelFrame(frame, text='Conectar • Windows / Linux', padding=12)
@@ -374,15 +376,15 @@ class App(tk.Tk):
         threading.Thread(target=worker, daemon=True).start()
 
     def check_host(self):
-        if self.direct.get():
-            self.status.set('Use o pareamento no Moonlight para validar a conexão direta. O diagnóstico TCP atual é apenas para rede privada.')
-            return
+        direct = self.direct.get()
         try:
-            address = streaming.private_ip(self.host_ip.get())
+            address = hosting.public_ip(self.host_ip.get()) if direct else streaming.private_ip(self.host_ip.get())
         except ValueError as exc:
             messagebox.showerror('Doencaplay', str(exc))
             return
-        self.network_task('check', lambda: network.check_host(address))
+        if direct and not messagebox.askyesno('Verificar conexão',f'Testar somente duas portas de streaming de {address}? Faça isso apenas no computador do amigo que autorizou o teste.'):
+            return
+        self.network_task('check', lambda: network.check_host(address,direct))
 
     def poll_network(self):
         try:

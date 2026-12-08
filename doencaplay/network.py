@@ -48,8 +48,12 @@ def local_addresses():
             pass
     return list(result.items())
 
-def check_host(value):
-    address = streaming.private_ip(value)
+def check_host(value, direct=False):
+    if direct:
+        from .hosting import public_ip
+        address = public_ip(value)
+    else:
+        address = streaming.private_ip(value)
     results = {}
     for port in (47989, 47984):
         try:

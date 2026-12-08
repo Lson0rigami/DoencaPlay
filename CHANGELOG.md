@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0a1 (alpha)
+- Job de integração com Sunshine real para inicialização e API administrativa em tela virtual.
+- Diagnóstico TCP de host público com confirmação e modo AppImage sem FUSE.
+- Ajuste do layout dos controles de hospedagem.
+- Sem validação de streaming físico ou NAT traversal universal.
+
 ## 1.5.0a1 (alpha)
 - Modos Hospedar e Jogar com amigo, criação inicial de administrador local e lista/revogação seletiva de pareamentos.
 - Perfil cria Desktop padrão sem sobrescrever apps existentes.

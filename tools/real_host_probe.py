@@ -1,0 +1,61 @@
+"""Start the pinned real Sunshine on a disposable CI runner, no remote streaming."""
+import os
+import secrets
+import tempfile
+import time
+from pathlib import Path
+from unittest.mock import patch
+from doencaplay import components, hosting, pairing, streaming
+
+def main():
+    with tempfile.TemporaryDirectory(prefix='doencaplay-engine-') as tmp:
+        with patch.dict(os.environ,{'XDG_DATA_HOME':tmp,'XDG_CONFIG_HOME':str(Path(tmp)/'config'),'APPIMAGE_EXTRACT_AND_RUN':'1'}):
+            components.install('sunshine')
+            path=hosting.profile()
+            # Virtual display only; the physical host uses its configured encoder.
+            with path.open('a',encoding='utf-8') as out:
+                out.write('capture = x11\nencoder = software\n')
+            process=hosting.start()
+            try:
+                deadline=time.monotonic()+75
+                cert=path.parent/'credentials'/'cacert.pem'
+                while time.monotonic()<deadline:
+                    if process.poll() is not None:
+                        raise RuntimeError(f'Sunshine exited: {process.returncode}')
+                    if cert.is_file() and streaming.local_host_running():
+                        break
+                    time.sleep(.5)
+                else:
+                    raise RuntimeError('Sunshine local API never became ready')
+                password=secrets.token_urlsafe(24)
+                assert pairing.setup_admin('ci-admin',password), 'Initial administrator creation failed'
+                assert pairing.clients('ci-admin',password)==[], 'Fresh profile not empty'
+                assert pairing.pending('ci-admin',password)==[], 'Unexpected pending requests'
+                try:
+                    pairing.clients('ci-admin','invalid-password')
+                except ValueError:
+                    pass
+                else:
+                    raise AssertionError('Wrong password accepted')
+                try:
+                    pairing.setup_admin('other-admin',secrets.token_urlsafe(24))
+                except ValueError:
+                    pass
+                else:
+                    raise AssertionError('Initial admin setup unexpectedly accepted twice')
+                assert pairing.clients('ci-admin',password)==[], 'Original credentials no longer work'
+                print('PASS: real engine startup, pinned TLS certificate, administrator setup, authenticated list, rejected invalid password and second bootstrap.',flush=True)
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                    try:
+                        process.wait(timeout=10)
+                    except TimeoutError:
+                        process.kill()
+                        process.wait(timeout=10)
+                    except Exception:
+                        process.kill()
+                        process.wait(timeout=10)
+
+if __name__=='__main__':
+    main()

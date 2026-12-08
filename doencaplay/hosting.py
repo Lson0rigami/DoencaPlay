@@ -58,6 +58,9 @@ def start():
     cmd = streaming.engine_command('sunshine')
     if 'flatpak' in Path(cmd[0]).name:
         raise RuntimeError('Use o motor preparado pelo Doencaplay ou Sunshine nativo; o perfil isolado ainda não suporta Flatpak.')
+    # AppImage can extract and run without FUSE; avoid requiring a separate install.
+    if cmd[0].lower().endswith('.appimage'):
+        cmd = cmd + ['--appimage-extract-and-run'] if not os.access('/dev/fuse', os.R_OK | os.W_OK) else cmd
     return external.popen(cmd+[str(profile())])
 
 def client_command(host, app):
