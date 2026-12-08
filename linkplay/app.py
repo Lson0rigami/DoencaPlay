@@ -20,7 +20,7 @@ class App(tk.Tk):
         style.configure('TButton', background='#283448', padding=9)
         style.map('TButton', background=[('active', '#3a4d69')])
         style.configure('Title.TLabel', font=('TkDefaultFont', 24, 'bold'))
-        self.status = tk.StringVar(value='Pronto • motores externos necessários')
+        self.status = tk.StringVar(value='Experimental • motores externos necessários')
         self.host_ip = tk.StringVar()
         self.app_name = tk.StringVar(value='Desktop')
         self.invite_code = tk.StringVar()
@@ -57,6 +57,14 @@ class App(tk.Tk):
         ttk.Label(frame, text='Use uma rede privada. Qualidade e pareamento nos motores.').pack(anchor='w')
         self.after(500, self.poll_processes)
         self.protocol('WM_DELETE_WINDOW', self.close)
+        menu = tk.Menu(self)
+        help_menu = tk.Menu(menu, tearoff=0)
+        help_menu.add_command(label='Instalar Sunshine', command=lambda: webbrowser.open('https://github.com/LizardByte/Sunshine/releases'))
+        help_menu.add_command(label='Instalar Moonlight', command=lambda: webbrowser.open('https://github.com/moonlight-stream/moonlight-qt/releases'))
+        help_menu.add_command(label='Instalar Tailscale', command=lambda: webbrowser.open('https://tailscale.com/download'))
+        help_menu.add_command(label='Guia de teste', command=lambda: webbrowser.open('https://github.com/Lson0rigami/LinkPlay/blob/main/docs/first-play.md'))
+        menu.add_cascade(label='Ajuda', menu=help_menu)
+        self.config(menu=menu)
 
     def configure_host(self):
         if sys.platform.startswith('linux'):

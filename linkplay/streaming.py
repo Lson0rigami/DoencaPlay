@@ -34,9 +34,10 @@ def engine_command(name):
         for env in ('ProgramFiles', 'ProgramFiles(x86)'):
             root = os.environ.get(env)
             if root:
-                path = Path(root) / 'Moonlight Game Streaming' / 'Moonlight.exe'
-                if path.is_file():
-                    return [str(path)]
+                for directory in ('Moonlight Game Streaming', 'Moonlight'):
+                    path = Path(root) / directory / 'Moonlight.exe'
+                    if path.is_file():
+                        return [str(path)]
     if sys.platform.startswith('linux'):
         flatpak = shutil.which('flatpak')
         app_id = SUNSHINE_FLATPAK if name == 'sunshine' else MOONLIGHT_FLATPAK

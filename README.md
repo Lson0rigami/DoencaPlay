@@ -1,10 +1,14 @@
-# LinkPlay — 0.5.0 Alpha
+# LinkPlay — 0.6.0a1 (instável)
 
 Launcher Linux-first para jogar pela rede com amigos. Experimental, sem conta central. Integra Sunshine e Moonlight instalados separadamente; não inclui um motor próprio de streaming.
 
 **Estado:** candidato a primeiro teste físico, não uma versão estável. Áudio/vídeo, GPU AMD, Wayland, controles físicos, Windows e múltiplos convidados ainda precisam de validação real.
 
-## Instalação futura
+## Primeiro teste experimental
+
+Siga [o guia de primeiro jogo](docs/first-play.md). Os artefatos do CI, quando gerados, estão na aba [Actions](https://github.com/Lson0rigami/LinkPlay/actions). Sunshine/Moonlight/Tailscale são dependências separadas.
+
+## Instalação
 
 O primeiro teste será feito quando host e amigo estiverem disponíveis. Python 3.10+ com Tk e os motores externos são necessários; para Arch, instale Tk com o gerenciador de pacotes. Use Python 3.12 se quiser experimentar também o módulo pygame 0.1.
 
@@ -16,7 +20,7 @@ python -m linkplay.doctor
 python -m linkplay
 ```
 
-O comando `linkplay` também abre a interface quando o ambiente virtual está ativo. Não há instalador autônomo nesta alpha. No Windows, instale o Moonlight Qt oficial; no Linux, o Sunshine oficial. Use somente rede privada, sem abrir portas ao público.
+O comando `linkplay` também abre a interface quando o ambiente virtual está ativo. O CI tenta gerar um executável portátil Windows; o host Linux usa o código com Python e Tk. No Windows, instale o Moonlight Qt oficial; no Linux, o Sunshine oficial. Use somente rede privada, sem abrir portas ao público.
 
 ## Guias
 
@@ -35,6 +39,10 @@ python -m unittest discover -s tests -v
 ```
 
 Não exigem dispositivo físico. Verifique os resultados antes de considerar uma versão validada. O diagnóstico é somente leitura, não modifica permissões, serviços nem configurações dos motores.
+
+## Validação de rede e interface
+
+O CI inclui um teste com dois namespaces de rede Linux e dois gamepads sintéticos, além de um teste Tk em Xvfb. Esses testes não certificam streaming real.
 
 ## Licença
 

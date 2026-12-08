@@ -29,3 +29,30 @@ jobs:
         with:
           name: wheel-${{ matrix.os }}-${{ matrix.python }}
           path: dist/*.whl
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y iproute2 xvfb xauth python3-tk
+      - run: bash tools/test_network.sh
+      - run: PYTHONPATH=. xvfb-run -a python tools/gui_smoke.py
+
+  portable-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "pyinstaller>=6,<7"
+      - run: python -m PyInstaller --noconfirm --clean --windowed --onedir --name LinkPlay --paths . tools/portable_entry.py
+      - run: |
+          if (!(Test-Path dist/LinkPlay/LinkPlay.exe)) { throw "Executable missing" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LinkPlay-Windows-0.6.0a1
+          path: dist/LinkPlay/

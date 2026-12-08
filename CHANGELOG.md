@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0a1 (instável)
+- Guia de primeiro jogo e atalhos de instalação dos motores.
+- Teste de rede em namespaces separados e teste Tk em Xvfb.
+- Build portátil Windows via CI e launcher Linux sem privilégios.
+- Aceitação física pendente; não é uma versão estável.
+
 ## 0.5.0 (alpha)
 - Empacotamento Python via pyproject, entrada python -m linkplay e comandos instaláveis.
 - Diagnóstico local sem privilégios e plano de aceitação física 0.6.

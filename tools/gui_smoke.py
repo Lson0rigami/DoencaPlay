@@ -1,0 +1,17 @@
+"""Open and exercise the actual Tk widgets on a virtual X display."""
+from linkplay.app import App
+from linkplay.invite import encode
+
+app = App()
+try:
+    app.update()
+    app.invite_code.set(encode('100.64.42.1', 'Desktop'))
+    app.load_invite()
+    assert app.host_ip.get() == '100.64.42.1'
+    assert app.app_name.get() == 'Desktop'
+    app.copy_invite()
+    assert app.invite_code.get().startswith('LP1-')
+    app.update()
+    print('PASS: Tk launcher and invitation controls.')
+finally:
+    app.destroy()
