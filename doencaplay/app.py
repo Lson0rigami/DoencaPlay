@@ -12,7 +12,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f'Doencaplay {__version__} Alpha')
-        self.geometry('780x800')
+        self.geometry('780x760')
         self.minsize(520, 490)
         self.configure(bg='#11151d')
         style = ttk.Style(self)
@@ -37,11 +37,15 @@ class App(tk.Tk):
         frame.pack(fill='both', expand=True)
         ttk.Label(frame, text='Doencaplay', style='Title.TLabel').pack(anchor='w')
         ttk.Label(frame, text=f'{__version__} • Jogue com amigos').pack(anchor='w', pady=(0, 16))
+        modes = ttk.Frame(frame)
+        modes.pack(fill='x',pady=(0,12))
+        ttk.Button(modes,text='Hospedar',command=lambda:self.show_mode('host')).pack(side='left',fill='x',expand=True,padx=(0,4))
+        ttk.Button(modes,text='Jogar com amigo',command=lambda:self.show_mode('client')).pack(side='left',fill='x',expand=True,padx=(4,0))
         setup = ttk.Frame(frame)
         setup.pack(fill='x', pady=(0, 10))
         ttk.Button(setup, text='Preparar componentes (opcional)', command=self.prepare_engine).pack(side='left')
         ttk.Label(setup, text='Também prepara ao abrir a primeira partida').pack(side='left', padx=8)
-        host_box = ttk.LabelFrame(frame, text='Hospedar • Linux', padding=12)
+        self.host_box = host_box = ttk.LabelFrame(frame, text='Hospedar • Linux', padding=12)
         host_box.pack(fill='x', pady=(0, 12))
         self.host_button = ttk.Button(host_box, text='Abrir servidor',
                        command=self.open_server)
@@ -51,7 +55,11 @@ class App(tk.Tk):
         ttk.Button(host_box, text='Configurar / PIN', command=self.configure_host).pack(side='left', padx=8)
         ttk.Button(host_box, text='Parar host', command=self.stop_host).pack(side='left')
         ttk.Button(host_box, text='Aprovar PIN', command=self.open_pairing).pack(side='left',padx=6)
-        client = ttk.LabelFrame(frame, text='Conectar • Windows / Linux', padding=12)
+        host_tools = ttk.Frame(host_box)
+        host_tools.pack(side='bottom',fill='x')
+        ttk.Button(host_tools,text='Criar acesso local',command=self.create_admin).pack(side='left')
+        ttk.Button(host_tools,text='Convidados',command=self.open_guests).pack(side='left',padx=6)
+        self.client = client = ttk.LabelFrame(frame, text='Conectar • Windows / Linux', padding=12)
         client.pack(fill='x')
         client.columnconfigure(1, weight=1)
         ttk.Label(client, text='IP do host').grid(row=0, column=0, sticky='w')
@@ -62,7 +70,7 @@ class App(tk.Tk):
         ttk.Button(client, text='Abrir Moonlight / parear',
                    command=lambda: self.ensure_engine('moonlight', lambda: self.launch('Moonlight', streaming.open_client))).grid(row=2, column=1, sticky='ew', padx=8)
         ttk.Checkbutton(client,text='Internet direta (IPv4 público)',variable=self.direct).grid(row=3,column=0,columnspan=2,sticky='w',pady=(8,0))
-        net = ttk.Frame(frame)
+        self.net = net = ttk.Frame(frame)
         net.pack(fill='x', pady=(9,0))
         ttk.Button(net, text='Meus IPs', command=lambda: self.network_task('addresses', network.local_addresses)).pack(side='left')
         ttk.Button(net, text='Verificar host', command=self.check_host).pack(side='left', padx=8)
@@ -87,6 +95,7 @@ class App(tk.Tk):
         help_menu.add_command(label='Guia de teste', command=lambda: webbrowser.open('https://github.com/Lson0rigami/DoencaPlay/blob/main/docs/first-play.md'))
         menu.add_cascade(label='Ajuda', menu=help_menu)
         self.config(menu=menu)
+        self.show_mode('host' if sys.platform.startswith('linux') else 'client')
 
     def configure_host(self):
         if sys.platform.startswith('linux'):
@@ -172,6 +181,72 @@ class App(tk.Tk):
             self.status.set('Convite carregado. Confira o endereço e clique em Entrar.')
         except ValueError as exc:
             messagebox.showerror('Doencaplay', str(exc))
+
+    def show_mode(self,mode):
+        if mode=='host' and not sys.platform.startswith('linux'):
+            self.status.set('Hospedagem disponível no Linux nesta versão.')
+            return
+        self.host_box.pack_forget()
+        if mode=='host':
+            self.host_box.pack(fill='x',pady=(0,12),before=self.client)
+            self.client.configure(text='Endereço e aplicativo da partida')
+        else:
+            self.client.configure(text='Conectar ao amigo')
+        self.status.set('Abra o servidor, configure o acesso local e gere um convite.' if mode=='host' else 'Cole o convite do amigo e clique em Entrar.')
+
+    def managed_host_active(self):
+        process=self.processes.get('Sunshine')
+        return process is not None and process.poll() is None
+
+    def ask_admin(self):
+        if not self.managed_host_active():
+            messagebox.showinfo('Doencaplay','Abra o servidor gerenciado primeiro.')
+            return None
+        user=simpledialog.askstring('Acesso local','Usuário administrativo:',parent=self)
+        if not user:
+            return None
+        password=simpledialog.askstring('Acesso local','Senha administrativa:',show='*',parent=self)
+        return (user,password) if password else None
+
+    def create_admin(self):
+        if self.network_busy or not self.managed_host_active():
+            self.status.set('Abra o servidor e aguarde a inicialização.')
+            return
+        user=simpledialog.askstring('Primeira configuração','Crie seu usuário local:',initialvalue='admin',parent=self)
+        if not user:
+            return
+        password=simpledialog.askstring('Primeira configuração','Crie uma senha forte (mínimo 12 caracteres):',show='*',parent=self)
+        if not password:
+            return
+        confirm=simpledialog.askstring('Primeira configuração','Confirme a senha:',show='*',parent=self)
+        if confirm!=password:
+            messagebox.showerror('Doencaplay','Senhas diferentes.')
+            return
+        self.network_task('admin-created',lambda:pairing.setup_admin(user,password))
+
+    def open_guests(self):
+        if self.network_busy:
+            return
+        credentials=self.ask_admin()
+        if credentials:
+            user,password=credentials
+            self.network_task('guests',lambda:(user,password,pairing.clients(user,password)))
+
+    def show_guests(self,result):
+        user,password,rows=result
+        win=tk.Toplevel(self)
+        win.title('Convidados autorizados')
+        ttk.Label(win,text='Dispositivos pareados (não indica presença online).').pack(padx=12,pady=8)
+        def revoke(row):
+            if self.network_busy:
+                return
+            if messagebox.askyesno('Revogar acesso',f'Remover o pareamento de {row["name"]}? Será necessário parear novamente.',parent=win):
+                win.destroy()
+                self.network_task('guest-revoked',lambda:pairing.revoke(user,password,row['uuid']))
+        if not rows:
+            ttk.Label(win,text='Nenhum convidado autorizado.').pack(padx=12,pady=8)
+        for row in rows:
+            ttk.Button(win,text=f'Revogar: {row["name"]}',command=lambda r=row:revoke(r)).pack(fill='x',padx=12,pady=3)
 
     def open_pairing(self):
         if self.network_busy:
@@ -325,6 +400,12 @@ class App(tk.Tk):
                 continuation, self.setup_continuation = self.setup_continuation, None
                 if continuation:
                     continuation()
+            elif kind == 'admin-created':
+                self.status.set('Acesso local criado. Agora aprove o PIN do amigo.' if result else 'Não foi possível criar o acesso. Confira a configuração local.')
+            elif kind == 'guests':
+                self.show_guests(result)
+            elif kind == 'guest-revoked':
+                self.status.set('Pareamento removido. Para interromper uma transmissão ativa, encerre o servidor.' if result else 'Servidor não confirmou a revogação.')
             elif kind == 'pair-list':
                 self.select_pairing(result)
             elif kind == 'pair-result':

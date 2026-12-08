@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0a1 (alpha)
+- Modos Hospedar e Jogar com amigo, criação inicial de administrador local e lista/revogação seletiva de pareamentos.
+- Perfil cria Desktop padrão sem sobrescrever apps existentes.
+- Validação de API e senha, testes simulados; integração física ainda pendente.
+
 ## 1.4.0a1 (alpha)
 - Aprovação seletiva de PIN no host com API local e certificado conferido.
 - Diagnóstico STUN opcional e comparação com WAN do roteador, sem alterar rede.

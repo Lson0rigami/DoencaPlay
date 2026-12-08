@@ -9,10 +9,15 @@ from . import components
 
 MAX_RESPONSE = 65536
 
-def request(username, password, method='GET', payload=None):
+ROUTES = {('GET','/api/pin'),('POST','/api/pin'),('GET','/api/clients/list'),
+          ('POST','/api/clients/unpair'),('POST','/api/password')}
+
+def request(username, password, method='GET', payload=None, *, path='/api/pin', initial=False):
+    if (method,path) not in ROUTES or (initial and (method,path)!=('POST','/api/password')):
+        raise ValueError('Operação administrativa não permitida.')
     cert = components.root().parent / 'host' / 'credentials' / 'cacert.pem'
     expected = ssl.PEM_cert_to_DER_cert(cert.read_text(encoding='ascii'))
-    if not username or ':' in username or not password:
+    if not initial and (not username or ':' in username or not password):
         raise ValueError('Informe usuário e senha do servidor local.')
     # Sunshine uses a self-signed certificate; match the exact local certificate,
     # before transmitting credentials. No redirects or proxies are used.
@@ -24,9 +29,12 @@ def request(username, password, method='GET', payload=None):
         conn.connect()
         if not hmac.compare_digest(conn.sock.getpeercert(binary_form=True),expected):
             raise ValueError('Certificado do servidor não corresponde ao perfil Doencaplay.')
-        auth = base64.b64encode(f'{username}:{password}'.encode()).decode('ascii')
-        conn.request(method,'/api/pin',body=json.dumps(payload).encode() if payload is not None else None,
-                     headers={'Authorization':'Basic '+auth,'Content-Type':'application/json'})
+        headers = {'Content-Type':'application/json'}
+        if not initial:
+            auth = base64.b64encode(f'{username}:{password}'.encode()).decode('ascii')
+            headers['Authorization'] = 'Basic '+auth
+        conn.request(method,path,body=json.dumps(payload).encode() if payload is not None else None,
+                     headers=headers)
         response = conn.getresponse()
         if response.status != 200:
             raise ValueError(f'API local recusou a solicitação (HTTP {response.status}). Confira as credenciais e a versão do motor.')
@@ -59,3 +67,35 @@ def approve(username,password,pairing_id,pin,name):
     if not name.strip() or len(name.encode('utf-8'))>128 or any(ord(c)<32 for c in name):
         raise ValueError('Nome do convidado inválido.')
     return request(username,password,'POST',{'pairing_id':pairing_id,'pin':pin,'name':name}).get('status') is True
+
+
+def setup_admin(username,password):
+    if not re.fullmatch(r'[A-Za-z0-9_.-]{1,40}',username):
+        raise ValueError('Usuário: use letras, números, ponto, hífen ou sublinhado.')
+    if len(password)<12 or len(password)>128 or any(ord(c)<32 for c in password):
+        raise ValueError('A senha deve ter 12 a 128 caracteres, sem caracteres de controle.')
+    payload={'currentUsername':'','currentPassword':'','newUsername':username,
+             'newPassword':password,'confirmNewPassword':password}
+    # No credentials are sent for an existing account; upstream refuses this
+    # if an administrator has already been configured.
+    return request('','','POST',payload,path='/api/password',initial=True).get('status') is True
+
+def clients(username,password):
+    data=request(username,password,path='/api/clients/list')
+    rows=data.get('named_certs')
+    if data.get('status') is not True or not isinstance(rows,list):
+        raise ValueError('Lista de convidados indisponível neste motor.')
+    result=[]
+    for row in rows[:200]:
+        if not isinstance(row,dict):
+            continue
+        uid=row.get('uuid')
+        if isinstance(uid,str) and re.fullmatch(r'[A-Za-z0-9_-]{1,128}',uid):
+            result.append({'uuid':uid,'name':str(row.get('name') or 'Sem nome')[:128],
+                           'enabled':row.get('enabled',True) is True})
+    return result
+
+def revoke(username,password,uid):
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,128}',uid):
+        raise ValueError('Identificador inválido.')
+    return request(username,password,'POST',{'uuid':uid},path='/api/clients/unpair').get('status') is True

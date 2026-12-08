@@ -26,6 +26,14 @@ def profile(directory=None):
                     credentials_file=str(directory/'sunshine_state.json'),
                     file_apps=str(directory/'apps.json'), log_path=str(directory/'sunshine.log'),
                     pkey=str(credentials/'cakey.pem'), cert=str(credentials/'cacert.pem'))
+    apps = directory / 'apps.json'
+    if not apps.exists():
+        import json
+        try:
+            with apps.open('x',encoding='utf-8') as out:
+                json.dump({'env':{},'apps':[{'name':'Desktop','cmd':'','detached':[],'prep-cmd':[]}]},out,indent=2)
+        except FileExistsError:
+            pass
     path = directory / 'sunshine.conf'
     existing = path.read_text(encoding='utf-8') if path.exists() else ''
     # Keep unrelated settings in the Doencaplay profile, not in external Sunshine config.
