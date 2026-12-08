@@ -22,12 +22,13 @@ def main():
         from doencaplay import components
         result=Path(sys.argv[2]).resolve()
         variable='LOCALAPPDATA' if sys.platform=='win32' else 'XDG_DATA_HOME'
-        name='moonlight' if sys.platform=='win32' else 'sunshine'
+        names=('sunshine','moonlight')
         with tempfile.TemporaryDirectory() as tmp:
             os.environ[variable]=tmp
             try:
-                components.install(name)
-                assert components.command(name)
+                for name in names:
+                    components.install(name)
+                    assert components.command(name)
             except Exception as exc:
                 result.write_text(type(exc).__name__+': '+str(exc),encoding='utf-8')
                 raise SystemExit(1)

@@ -16,6 +16,8 @@ import zipfile
 
 LIMIT = 512 * 1024 * 1024
 SPECS = {
+    ('win32','sunshine'): ('SunshineStream/Sunshine','v2026.914.233613','Sunshine-Windows-AMD64-lite.zip'),
+    ('linux','moonlight'): ('moonlight-stream/moonlight-qt','v6.2.0','Moonlight-6.2.0-x86_64.AppImage'),
     ('linux','sunshine'): ('SunshineStream/Sunshine','v2026.914.233613',
                            'Sunshine_2026.914.233613_x86_64.AppImage'),
     ('win32','moonlight'): ('moonlight-stream/moonlight-qt','v6.2.0',
@@ -25,6 +27,8 @@ SPECS = {
 # SHA-256 and byte counts from the official GitHub release assets,
 # reviewed at release time. Runtime downloads do not call the REST API.
 PINS = {
+    ('SunshineStream/Sunshine','v2026.914.233613','Sunshine-Windows-AMD64-lite.zip'): ('233008e46f4c0e501a586cbfd6c4fd4a4c0d414a0b5fc7f13c070eb92ec3824b',38060196),
+    ('moonlight-stream/moonlight-qt','v6.2.0','Moonlight-6.2.0-x86_64.AppImage'): ('787b0dcbd42ae90620e76fb8d77d7c441ba6473a91c2d7fc3a0fc2466f992437',54032888),
     ('SunshineStream/Sunshine','v2026.914.233613','Sunshine_2026.914.233613_x86_64.AppImage'):
         ('6f80297a853bcf8cda114ff131b5c0a8c9a4d96a2a9c3dee1f04c39c54206846',43883000),
     ('moonlight-stream/moonlight-qt','v6.2.0','MoonlightPortable-x64-6.2.0.zip'):
@@ -64,12 +68,12 @@ def command(name):
         _, _, asset = spec(name)
     except ValueError:
         return None
-    if name == 'sunshine':
+    if not asset.endswith('.zip'):
         path = directory / asset
         if path.is_file():
             return [str(path)]
     elif directory.is_dir():
-        paths = list(directory.rglob('Moonlight.exe'))
+        paths = [p for p in directory.rglob('*') if p.is_file() and p.name.lower()==name.lower()+'.exe']
         if len(paths) == 1 and paths[0].is_file():
             return [str(paths[0])]
     return None
@@ -168,7 +172,7 @@ def install(name):
         stage.mkdir()
         if asset.endswith('.zip'):
             extract_zip(download, stage)
-            if len(list(stage.rglob('Moonlight.exe'))) != 1:
+            if len([p for p in stage.rglob('*') if p.is_file() and p.name.lower()==name.lower()+'.exe']) != 1:
                 raise ValueError('Executável esperado não encontrado no ZIP.')
         else:
             path = stage / asset

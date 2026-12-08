@@ -118,14 +118,14 @@ class App(tk.Tk):
         setup.pack(fill='x', pady=(0, 10))
         ttk.Button(setup, text='Preparar componentes (opcional)', command=self.prepare_engine).pack(side='left')
         ttk.Label(setup, text='Preparação automática na primeira partida').pack(side='left', padx=8)
-        self.host_box = host_box = ttk.LabelFrame(self.advanced, text='Hospedar • Linux', padding=12)
+        self.host_box = host_box = ttk.LabelFrame(self.advanced, text='Hospedagem • '+('Windows' if sys.platform=='win32' else 'Linux'), padding=12)
         host_box.pack(fill='x', pady=(0, 12))
         host_actions = ttk.Frame(host_box)
         host_actions.pack(fill='x')
         self.host_button = ttk.Button(host_actions, text='Abrir servidor',
                        command=self.open_server)
         self.host_button.pack(side='left')
-        if not sys.platform.startswith('linux'):
+        if not (sys.platform.startswith('linux') or sys.platform=='win32'):
             self.host_button.state(['disabled'])
         ttk.Button(host_actions, text='Configurar / PIN', command=self.configure_host).pack(side='left', padx=8)
         ttk.Button(host_actions, text='Parar host', command=self.stop_host).pack(side='left')
@@ -145,7 +145,7 @@ class App(tk.Tk):
         video_row=ttk.Frame(host_box)
         video_row.pack(fill='x',pady=(7,0))
         ttk.Label(video_row,text='Modo de vídeo').pack(side='left',padx=(0,8))
-        self.video_selector=ttk.Combobox(video_row,textvariable=self.video_mode,values=list(hosting.VIDEO_LABELS.values()),state='readonly',width=39)
+        self.video_selector=ttk.Combobox(video_row,textvariable=self.video_mode,values=list(hosting.available_video_modes().values()),state='readonly',width=39)
         self.video_selector.pack(side='left',fill='x',expand=True)
         self.client = client = ttk.LabelFrame(self.advanced, text='Conectar • Windows / Linux', padding=12)
         client.pack(fill='x')
@@ -251,10 +251,7 @@ class App(tk.Tk):
         self.status.set('Chat encerrado. O histórico e o convite da sessão expiram.')
 
     def configure_host(self):
-        if sys.platform.startswith('linux'):
-            webbrowser.open(streaming.SUNSHINE_UI)
-        else:
-            messagebox.showinfo('Doencaplay', 'O host desta alpha é Linux.')
+        webbrowser.open(streaming.SUNSHINE_UI)
 
     def launch(self, name, action):
         existing = self.processes.get(name)
@@ -364,6 +361,8 @@ class App(tk.Tk):
         kind=self.connection_kind.get()
         if kind=='internet' and not messagebox.askyesno('Criar partida','Descobrir seu IPv4 público via STUN? O convite não abre portas no roteador. A rede precisa permitir conexão direta; nunca exponha a administração.',parent=self):
             return
+        if sys.platform=='win32' and not self.managed_host_active() and not messagebox.askyesno('Host Windows experimental','A captura, áudio e driver de controle virtual ainda precisam de teste no Windows físico. Continuar sem instalar drivers automaticamente?',parent=self):
+            return
         self.room_code=None
         self.simple_copy_button.state(['disabled'])
         self.room_info.set('Preparando partida...')
@@ -452,8 +451,8 @@ class App(tk.Tk):
         self.ensure_engine('moonlight',start_client)
 
     def show_mode(self,mode):
-        if mode=='host' and not sys.platform.startswith('linux'):
-            self.status.set('Hospedagem disponível no Linux nesta versão.')
+        if mode=='host' and not (sys.platform.startswith('linux') or sys.platform=='win32'):
+            self.status.set('Hospedagem disponível no Linux e Windows.')
             return
         if self.mode is not None and self.mode!=mode and (self.network_busy or self.host_ready_pending):
             return
@@ -656,7 +655,7 @@ class App(tk.Tk):
             continuation()
 
     def prepare_engine(self):
-        name = 'sunshine' if sys.platform.startswith('linux') else 'moonlight'
+        name = 'sunshine' if self.mode=='host' else 'moonlight'
         try:
             repository, tag, asset = components.spec(name)
         except ValueError as exc:

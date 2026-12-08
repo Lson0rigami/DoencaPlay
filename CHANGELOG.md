@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0a1 (multiplataforma)
+- Hospedagem Windows experimental e cliente Linux com componentes oficiais fixados.
+- Seleção de vídeo por sistema, perfil Windows DDX/software e checagem do binário real Windows no CI.
+- Download dos dois motores em cada plataforma pelo executável compilado.
+- Sem instalação automática de drivers, sem relay público.
+
 ## 2.2.0a3 (teste de redes isoladas)
 - Cinco namespaces, host inacessível diretamente, três visitantes e troca TCP/UDP pelo relay privado.
 - Teste CI exclusivo em runner descartável; sem provisionamento público, nem promessa de conexão universal.

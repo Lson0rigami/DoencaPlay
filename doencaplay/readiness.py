@@ -5,8 +5,10 @@ import ctypes.util
 from . import network
 
 def host_checks():
+    if sys.platform=='win32':
+        return {'supported':True,'issues':['Host Windows experimental: confira sessão gráfica, driver de controles virtuais compatível e firewall. Não será instalado driver automaticamente.'], 'addresses':network.local_addresses()}
     if not sys.platform.startswith('linux'):
-        return {'supported':False,'issues':['Hospedagem disponível no Linux.']}
+        return {'supported':False,'issues':['Hospedagem disponível no Linux e Windows.']}
     issues=[]
     if not (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
         issues.append('Nenhuma sessão gráfica detectada.')

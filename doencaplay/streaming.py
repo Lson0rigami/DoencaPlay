@@ -30,17 +30,17 @@ def engine_command(name):
     managed = components.command(name)
     if managed:
         return managed
-    candidates = ('sunshine',) if name == 'sunshine' else ('moonlight', 'moonlight-qt', 'Moonlight.exe')
+    candidates = ('sunshine', 'sunshine.exe') if name == 'sunshine' else ('moonlight', 'moonlight-qt', 'Moonlight.exe')
     for executable in candidates:
         path = shutil.which(executable)
         if path:
             return [path]
-    if sys.platform == 'win32' and name == 'moonlight':
+    if sys.platform == 'win32':
         for env in ('ProgramFiles', 'ProgramFiles(x86)'):
             root = os.environ.get(env)
             if root:
-                for directory in ('Moonlight Game Streaming', 'Moonlight'):
-                    path = Path(root) / directory / 'Moonlight.exe'
+                for directory in (('Sunshine','Sunshine/bin') if name=='sunshine' else ('Moonlight Game Streaming','Moonlight')):
+                    path = Path(root) / directory / (name+'.exe')
                     if path.is_file():
                         return [str(path)]
     if sys.platform.startswith('linux'):
@@ -73,8 +73,8 @@ def local_host_running():
 
 
 def start_host():
-    if not sys.platform.startswith('linux'):
-        raise RuntimeError('Host oficialmente planejado para Linux nesta alpha.')
+    if not (sys.platform.startswith('linux') or sys.platform=='win32'):
+        raise RuntimeError('Host disponível para Linux e Windows nesta alpha.')
     if local_host_running():
         raise RuntimeError('Porta local 47990 em uso. Se o Sunshine já estiver ativo, clique em Configurar; não inicie outra instância.')
     return external.popen(engine_command('sunshine'))

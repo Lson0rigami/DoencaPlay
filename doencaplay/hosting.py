@@ -17,6 +17,7 @@ def public_ip(value):
     return str(ip)
 
 VIDEO_MODES = {
+    'windows-software': {'capture':'ddx','encoder':'software','hevc_mode':'1','av1_mode':'1','sw_preset':'ultrafast'},
     'kwin-software': {'capture':'kwin','encoder':'software','hevc_mode':'1','av1_mode':'1','sw_preset':'ultrafast'},
     'kwin-vaapi': {'capture':'kwin','encoder':'vaapi','hevc_mode':'1','av1_mode':'1'},
     'portal-software': {'capture':'portal','encoder':'software','hevc_mode':'1','av1_mode':'1','sw_preset':'ultrafast'},
@@ -24,6 +25,7 @@ VIDEO_MODES = {
 }
 VIDEO_KEYS = {'capture','encoder','hevc_mode','av1_mode','sw_preset'}
 VIDEO_LABELS = {
+    'windows-software':'Windows • Compatibilidade (CPU)',
     'preserve':'Manter configuração atual',
     'kwin-software':'KDE Wayland • Compatibilidade (CPU)',
     'kwin-vaapi':'KDE Wayland • AMD/Intel (VA-API)',
@@ -32,7 +34,13 @@ VIDEO_LABELS = {
     'automatic':'Automático (todos os encoders)',
 }
 
+def available_video_modes():
+    allowed=('preserve','windows-software','automatic') if sys.platform=='win32' else ('preserve','kwin-software','kwin-vaapi','portal-software','x11-software','automatic')
+    return {key:VIDEO_LABELS[key] for key in allowed}
+
 def recommended_video_mode():
+    if sys.platform=='win32':
+        return 'automatic'
     if os.environ.get('WAYLAND_DISPLAY') and 'kde' in os.environ.get('XDG_CURRENT_DESKTOP','').lower():
         return 'kwin-software'
     if os.environ.get('WAYLAND_DISPLAY'):
@@ -83,8 +91,10 @@ def profile(directory=None, *, mouse=False, keyboard=False, video_mode='preserve
     return path
 
 def start(*, mouse=False, keyboard=False, video_mode='preserve'):
-    if not sys.platform.startswith('linux'):
-        raise RuntimeError('Hospedagem disponível no Linux nesta versão.')
+    if not (sys.platform.startswith('linux') or sys.platform=='win32'):
+        raise RuntimeError('Hospedagem disponível em Linux e Windows x64.')
+    if video_mode not in available_video_modes():
+        raise ValueError('Modo de vídeo incompatível com este sistema.')
     if streaming.local_host_running():
         raise RuntimeError('Já existe um servidor na porta 47990. Encerre-o antes de abrir o servidor Doencaplay.')
     cmd = streaming.engine_command('sunshine')
@@ -97,7 +107,7 @@ def start(*, mouse=False, keyboard=False, video_mode='preserve'):
     # Keep the loader's stderr even when the launcher has no terminal.
     log = conf.parent / 'startup.log'
     with log.open('wb') as output:
-        return external.popen(cmd+[str(conf)], stdout=output, stderr=output)
+        return external.popen(cmd+[str(conf)], stdout=output, stderr=output, **({'cwd':str(Path(cmd[0]).parent)} if sys.platform=='win32' else {}))
 
 def startup_problem(code):
     path = components.root().parent / 'host' / 'startup.log'

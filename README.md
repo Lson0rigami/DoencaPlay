@@ -1,4 +1,4 @@
-# Doencaplay — 2.2.0a3
+# Doencaplay — 2.3.0a1
 
 Jogue com amigos: host Linux, convidado Windows. O próprio computador hospeda o streaming e o chat. Sunshine e Moonlight são motores oficiais preparados pelo aplicativo quando necessários, não uma instalação manual obrigatória. A conexão direta exige rede alcançável; não há VPS obrigatória nem solução universal de CGNAT.
 
@@ -42,3 +42,5 @@ RC7: seleção explícita de captura/encoder e modo de compatibilidade KDE Wayla
 2.2 alpha 2: laboratório de relay privado STCP/SUDP, três visitantes concorrentes e reinício de transporte; preparação do frpc Windows. Visual roxo com contraste e hierarquia de ações refinados. Ainda sem relay público ou integração de fallback na interface.
 
 2.2 alpha 3 adiciona CI com cinco redes isoladas e três convidados sem rota direta, para validar o transporte alternativo.
+
+2.3 alpha 1: host e cliente Linux/Windows x64, download fixado de ambos os motores em ambas plataformas. Host Windows experimental, drivers e captura física pendentes. Relay continua em laboratório.
