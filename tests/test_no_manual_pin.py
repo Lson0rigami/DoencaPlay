@@ -41,3 +41,25 @@ class NoManualPin(unittest.TestCase):
             App.select_pairing(ui,('admin','secret',[],'old'))
             confirm.assert_not_called()
             ui.network_task.assert_not_called()
+
+    def test_full_join_reads_internal_pin(self):
+        ui=MagicMock()
+        ui.network_busy=False
+        ui.managed_host_active.return_value=False
+        ui.processes={}
+        ui.already_paired.get.return_value=False
+        ui.invite_code.get.return_value=invite.encode_quick(invite.encode('192.168.1.2'),'0042')
+        route=('192.168.1.2','Desktop',False,False,{47989:True,47984:True})
+        with patch('doencaplay.app.routes.select',return_value=route) as select,patch('doencaplay.app.streaming.quick_pair') as pair:
+            App.simple_join(ui)
+            kind,action=ui.network_task.call_args.args
+            self.assertEqual(kind,'join-check')
+            self.assertEqual(action(),(route,'0042'))
+            select.assert_called_once_with([('192.168.1.2',False)],'Desktop',False)
+            App.join_checked(ui,(route,'0042'))
+            engine,continuation=ui.ensure_engine.call_args.args
+            self.assertEqual(engine,'moonlight')
+            continuation()
+            _,launch=ui.launch.call_args.args
+            launch()
+            pair.assert_called_once_with('192.168.1.2',False,pin='0042')

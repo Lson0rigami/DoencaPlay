@@ -1,4 +1,4 @@
-# Doencaplay — 2.3.0a8
+# Doencaplay — 2.3.0a9
 
 Jogue com amigos: host Linux, convidado Windows. O próprio computador hospeda o streaming e o chat. Sunshine e Moonlight são motores oficiais preparados pelo aplicativo quando necessários, não uma instalação manual obrigatória. A conexão direta exige rede alcançável; não há VPS obrigatória nem solução universal de CGNAT.
 

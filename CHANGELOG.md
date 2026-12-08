@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.3.0a9 (validação do fluxo sem PIN manual)
+- Corrige leitura do convite DP4 no botão Entrar e testa o caminho completo até o comando Moonlight.
+
 ## 2.3.0a8 (sem PIN manual)
 - Convite DP4 com PIN interno aleatório, prazo de autorização de 10 minutos e consumo após aprovação.
 - Moonlight recebe PIN automaticamente; host confirma o amigo sem digitar números.

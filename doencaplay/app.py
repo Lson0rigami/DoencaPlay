@@ -593,7 +593,7 @@ class App(tk.Tk):
         if self.network_busy:
             return
         try:
-            candidates,app=invite.decode_routes(self.invite_code.get())
+            candidates,app,pin=invite.decode_join(self.invite_code.get())
         except ValueError as exc:
             messagebox.showerror('Entrar',str(exc),parent=self)
             return
@@ -617,7 +617,7 @@ class App(tk.Tk):
         if not host or not all(ports.values()):
             self.status.set('Não foi possível alcançar o host. Verifique NAT/firewall antes de parear.')
             detail=('Nenhuma rota IPv4/IPv6 respondeu. Tente hospedar no outro computador; CGNAT ou firewall podem impedir a entrada.' if direct else 'Confirme que os dois computadores estão na mesma rede local e que o firewall permite o streaming.')
-            messagebox.showerror('Conexão indisponível','Seu amigo não está acessível nas portas de streaming. '+detail+' Não é necessário repetir o PIN.',parent=self)
+            messagebox.showerror('Conexão indisponível','Seu amigo não está acessível nas portas de streaming. '+detail+' Não é necessário repetir a autorização.',parent=self)
             return
         self.host_ip.set(host)
         self.direct.set(direct)
@@ -725,7 +725,7 @@ class App(tk.Tk):
             return
         process = self.processes.get('Sunshine')
         if process is None or process.poll() is not None:
-            messagebox.showinfo('Doencaplay','Abra o servidor gerenciado antes de aprovar o PIN.')
+            messagebox.showinfo('Doencaplay','Abra o servidor gerenciado antes de autorizar o amigo.')
             return
         if not self.room_code or not self.room_pin or time.monotonic()>=self.room_pin_until:
             messagebox.showinfo('Convite','Copie um novo convite privado e envie ao amigo antes de autorizar.',parent=self)
