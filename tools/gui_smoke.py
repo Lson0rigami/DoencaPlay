@@ -5,8 +5,15 @@ from doencaplay.invite import encode
 app = App()
 try:
     app.update()
+    assert not app.advanced.winfo_manager()
+    assert app.simple_host.winfo_manager() == 'pack'
+    app.toggle_advanced()
+    assert app.advanced.winfo_manager() == 'pack'
+    app.toggle_advanced()
     app.show_mode('client')
     assert app.mode == 'client'
+    assert app.simple_client.winfo_manager() == 'pack'
+    assert not app.simple_host.winfo_manager()
     assert not app.host_box.winfo_manager()
     app.show_mode('host')
     assert app.host_box.winfo_manager() == 'pack'

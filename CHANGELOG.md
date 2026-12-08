@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0rc1 (fluxo simples)
+- Tela principal compacta com Criar partida, Copiar convite, Autorizar amigo e Entrar; controles técnicos ocultos por padrão.
+- Descoberta de endereço após servidor pronto e cópia automática do convite.
+- Verificação TCP antes de parear, mensagem clara de rede inacessível.
+- Comando Moonlight pair direto no endereço, sem adicionar host manualmente; stream com parâmetros leves e múltiplos controles.
+- Credenciais administrativas somente na memória durante a sessão; autorização seletiva preservada.
+- Chat continua opcional em avançado; NAT traversal/relay ainda não implementado.
+
 ## 2.0.0rc7 (compatibilidade de vídeo)
 - Seletor de captura e encoder; KDE Wayland sugere KWin + CPU H.264 para evitar Vulkan/VA-API durante o diagnóstico.
 - Substituição sem duplicatas das opções gerenciadas, preservação de permissões e mensagens de crash.

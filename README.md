@@ -1,4 +1,4 @@
-# Doencaplay — 2.0.0rc7
+# Doencaplay — 2.1.0rc1
 
 Jogue com amigos: host Linux, convidado Windows. O próprio computador hospeda o streaming e o chat. Sunshine e Moonlight são motores oficiais preparados pelo aplicativo quando necessários, não uma instalação manual obrigatória. A conexão direta exige rede alcançável; não há VPS obrigatória nem solução universal de CGNAT.
 
@@ -32,3 +32,6 @@ RC5 corrige a falha 403 da API do GitHub vista no primeiro teste físico: downlo
 RC6 carrega explicitamente certificados CA do sistema Linux, preservando verificação HTTPS e SHA-256. O CI também testa o download completo a partir do executável empacotado (não apenas do Python do runner).
 
 RC7: seleção explícita de captura/encoder e modo de compatibilidade KDE Wayland; veja [compatibilidade de vídeo](docs/video-compatibility.md). A correção do crash físico ainda precisa ser testada.
+
+## Fluxo simples
+[Guia de conexão 2.1](docs/simple-play.md): criar partida, copiar convite, entrar, PIN na primeira vez. Configurações avançadas separadas. Internet direta ainda exige caminho alcançável.

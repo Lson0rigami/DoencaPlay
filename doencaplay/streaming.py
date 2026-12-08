@@ -110,3 +110,24 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
+
+def quick_address(host,direct):
+    if direct:
+        from .hosting import public_ip
+        return public_ip(host)
+    return private_ip(host)
+
+def quick_pair_command(host,direct=False):
+    return engine_command('moonlight')+['pair',quick_address(host,direct)]
+
+def quick_stream_command(host,app='Desktop',direct=False):
+    from .invite import validate_app
+    return engine_command('moonlight')+['stream',quick_address(host,direct),validate_app(app),
+        '--720','--fps','30','--bitrate','4000','--video-codec','H.264','--multi-controller','--audio-on-host','--no-quit-after']
+
+def quick_pair(host,direct=False):
+    return external.popen(quick_pair_command(host,direct))
+
+def quick_stream(host,app='Desktop',direct=False):
+    return external.popen(quick_stream_command(host,app,direct))

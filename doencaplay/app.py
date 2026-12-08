@@ -75,11 +75,41 @@ class App(tk.Tk):
         modes.pack(fill='x',pady=(0,12))
         ttk.Button(modes,text='Hospedar',style='Accent.TButton',command=lambda:self.show_mode('host')).pack(side='left',fill='x',expand=True,padx=(0,4))
         ttk.Button(modes,text='Jogar com amigo',style='Accent.TButton',command=lambda:self.show_mode('client')).pack(side='left',fill='x',expand=True,padx=(4,0))
-        self.setup = setup = ttk.Frame(frame)
+        self.simple_host=ttk.LabelFrame(frame,text='Sua partida',padding=14)
+        ttk.Label(self.simple_host,text='Onde seus amigos estão?').pack(anchor='w')
+        self.connection_kind=tk.StringVar(value='internet')
+        ttk.Radiobutton(self.simple_host,text='Em outra casa (internet)',variable=self.connection_kind,value='internet').pack(anchor='w')
+        ttk.Radiobutton(self.simple_host,text='Mesma rede / VPN já conectada',variable=self.connection_kind,value='private').pack(anchor='w')
+        self.create_button=ttk.Button(self.simple_host,text='Criar partida',style='Accent.TButton',command=self.create_room)
+        self.create_button.pack(fill='x',pady=(12,6))
+        self.room_info=tk.StringVar(value='Abra a partida para gerar seu convite.')
+        ttk.Label(self.simple_host,textvariable=self.room_info,wraplength=520).pack(anchor='w',pady=6)
+        self.simple_copy_button=ttk.Button(self.simple_host,text='Copiar convite',command=self.simple_copy,state='disabled')
+        self.simple_copy_button.pack(fill='x',pady=3)
+        actions=ttk.Frame(self.simple_host)
+        actions.pack(fill='x',pady=(6,0))
+        self.approve_button=ttk.Button(actions,text='Autorizar amigo (PIN)',command=self.open_pairing)
+        self.approve_button.pack(side='left',fill='x',expand=True)
+        ttk.Button(actions,text='Encerrar partida',command=self.stop_host).pack(side='left',fill='x',expand=True,padx=(6,0))
+        self.simple_client=ttk.LabelFrame(frame,text='Entrar na partida',padding=14)
+        ttk.Label(self.simple_client,text='Cole o convite recebido do seu amigo.').pack(anchor='w')
+        ttk.Entry(self.simple_client,textvariable=self.invite_code).pack(fill='x',pady=8)
+        self.already_paired=tk.BooleanVar(value=False)
+        ttk.Checkbutton(self.simple_client,text='Já autorizei este computador anteriormente',variable=self.already_paired).pack(anchor='w')
+        self.simple_join_button=ttk.Button(self.simple_client,text='Entrar',style='Accent.TButton',command=self.simple_join)
+        self.simple_join_button.pack(fill='x',pady=8)
+        ttk.Label(self.simple_client,text='Na primeira vez, envie o PIN exibido ao host. Depois de aprovado, feche a tela de pareamento, marque a opção acima e clique em Entrar.',wraplength=510).pack(anchor='w')
+        self.advanced_button=ttk.Button(frame,text='Configurações avançadas / chat',command=self.toggle_advanced)
+        self.advanced_button.pack(fill='x',pady=10)
+        self.advanced=ttk.Frame(frame)
+        self.admin_session=None
+        self.room_code=None
+        self.pairing_process=None
+        self.setup = setup = ttk.Frame(self.advanced)
         setup.pack(fill='x', pady=(0, 10))
         ttk.Button(setup, text='Preparar componentes (opcional)', command=self.prepare_engine).pack(side='left')
         ttk.Label(setup, text='Preparação automática na primeira partida').pack(side='left', padx=8)
-        self.host_box = host_box = ttk.LabelFrame(frame, text='Hospedar • Linux', padding=12)
+        self.host_box = host_box = ttk.LabelFrame(self.advanced, text='Hospedar • Linux', padding=12)
         host_box.pack(fill='x', pady=(0, 12))
         host_actions = ttk.Frame(host_box)
         host_actions.pack(fill='x')
@@ -108,7 +138,7 @@ class App(tk.Tk):
         ttk.Label(video_row,text='Modo de vídeo').pack(side='left',padx=(0,8))
         self.video_selector=ttk.Combobox(video_row,textvariable=self.video_mode,values=list(hosting.VIDEO_LABELS.values()),state='readonly',width=39)
         self.video_selector.pack(side='left',fill='x',expand=True)
-        self.client = client = ttk.LabelFrame(frame, text='Conectar • Windows / Linux', padding=12)
+        self.client = client = ttk.LabelFrame(self.advanced, text='Conectar • Windows / Linux', padding=12)
         client.pack(fill='x')
         client.columnconfigure(1, weight=1)
         ttk.Label(client, text='IP do host').grid(row=0, column=0, sticky='w')
@@ -121,7 +151,7 @@ class App(tk.Tk):
                    command=lambda: self.ensure_engine('moonlight', lambda: self.launch('Moonlight', streaming.open_client)))
         self.pair_button.grid(row=2,column=1,sticky='ew',padx=8)
         ttk.Checkbutton(client,text='Internet direta (IPv4 público)',variable=self.direct).grid(row=3,column=0,columnspan=2,sticky='w',pady=(8,0))
-        self.net = net = ttk.Frame(frame)
+        self.net = net = ttk.Frame(self.advanced)
         net.pack(fill='x', pady=(9,0))
         self.ip_button=ttk.Button(net, text='Meus IPs', command=lambda: self.network_task('addresses', network.local_addresses))
         self.ip_button.pack(side='left')
@@ -129,7 +159,7 @@ class App(tk.Tk):
         ttk.Button(net, text='Diagnóstico', command=lambda: self.network_task('doctor', doctor.report)).pack(side='left')
         self.nat_button=ttk.Button(net,text='Diagnóstico NAT',command=self.open_nat)
         self.nat_button.pack(side='left',padx=6)
-        room = ttk.LabelFrame(frame, text='Convite da partida • PIN na primeira conexão', padding=12)
+        room = ttk.LabelFrame(self.advanced, text='Convite da partida • PIN na primeira conexão', padding=12)
         room.pack(fill='x', pady=(12, 0))
         room.columnconfigure(0, weight=1)
         ttk.Entry(room, textvariable=self.invite_code).grid(row=0, column=0, columnspan=2, sticky='ew')
@@ -139,13 +169,13 @@ class App(tk.Tk):
         self.load_button.grid(row=1,column=1,sticky='ew',pady=(7,0),padx=(6,0))
         self.quick_button=ttk.Button(room,text='Colar e conectar',command=self.paste_and_join)
         self.quick_button.grid(row=2,column=0,columnspan=2,sticky='ew',pady=(7,0))
-        chatbar=ttk.LabelFrame(frame,text='Chat da partida',padding=10)
+        chatbar=ttk.LabelFrame(self.advanced,text='Chat da partida',padding=10)
         chatbar.pack(fill='x',pady=(10,0))
         self.chat_host_button=ttk.Button(chatbar,text='Abrir chat / copiar convite',style='Accent.TButton',command=self.open_host_chat)
         self.chat_host_button.pack(side='left',padx=(0,6))
         ttk.Button(chatbar,text='Entrar no chat',command=self.join_chat).pack(side='left')
         ttk.Button(chatbar,text='Encerrar chat',command=self.close_chat).pack(side='left',padx=6)
-        ttk.Label(frame, text='LAN ou conexão direta autorizada. Pareamento obrigatório.').pack(anchor='w')
+        ttk.Label(self.advanced, text='LAN ou conexão direta autorizada. Pareamento obrigatório.').pack(anchor='w')
         self.after(500, self.poll_processes)
         self.after(150, self.poll_network)
         self.protocol('WM_DELETE_WINDOW', self.close)
@@ -311,16 +341,122 @@ class App(tk.Tk):
         if messagebox.askyesno('Conectar',f'Entrar na partida {app} em {host}?'):
             self.join()
 
+    def toggle_advanced(self):
+        if self.advanced.winfo_manager():
+            self.advanced.pack_forget()
+            self.advanced_button.configure(text='Configurações avançadas / chat')
+        else:
+            self.advanced.pack(fill='x')
+            self.advanced_button.configure(text='Ocultar configurações avançadas')
+
+    def create_room(self):
+        if self.network_busy or self.host_ready_pending:
+            return
+        kind=self.connection_kind.get()
+        if kind=='internet' and not messagebox.askyesno('Criar partida','Descobrir seu IPv4 público via STUN? O convite não abre portas no roteador. A rede precisa permitir conexão direta; nunca exponha a administração.',parent=self):
+            return
+        self.room_code=None
+        self.simple_copy_button.state(['disabled'])
+        self.room_info.set('Preparando partida...')
+        self.open_server(on_ready=lambda:self.discover_room(kind))
+
+    def discover_room(self,kind):
+        if not self.managed_host_active():
+            return
+        self.network_task('room-address',lambda: (kind,nat.probe() if kind=='internet' else network.local_addresses()))
+
+    def room_address(self,result):
+        kind,data=result
+        if not self.managed_host_active():
+            return
+        if kind=='internet':
+            self.set_room_address(hosting.public_ip(data['public']),True)
+            return
+        if not data:
+            self.room_info.set('Nenhum IPv4 privado encontrado. Confira sua rede.')
+            return
+        if len(data)==1:
+            self.set_room_address(data[0][0],False)
+            return
+        win=tk.Toplevel(self)
+        win.title('Qual rede vocês estão usando?')
+        for address,label in data:
+            def choose(ip=address):
+                win.destroy()
+                self.set_room_address(ip,False)
+            ttk.Button(win,text=f'{label} • {address}',command=choose).pack(fill='x',padx=12,pady=4)
+
+    def set_room_address(self,address,direct):
+        if not self.managed_host_active():
+            return
+        self.host_ip.set(address)
+        self.direct.set(direct)
+        self.app_name.set('Desktop')
+        self.room_code=invite.encode_direct(address) if direct else invite.encode(address)
+        self.invite_code.set(self.room_code)
+        self.room_info.set('Convite pronto. Seu amigo ainda precisa conseguir alcançar a rede.' if direct else 'Convite pronto. Envie para o amigo conectado à mesma rede.')
+        self.simple_copy_button.state(['!disabled'])
+        self.simple_copy()
+
+    def simple_copy(self):
+        if not self.room_code or not self.managed_host_active():
+            return
+        self.clipboard_clear()
+        self.clipboard_append(self.room_code)
+        self.status.set('Convite copiado! Envie ao amigo em privado.')
+
+    def simple_join(self):
+        if self.network_busy:
+            return
+        try:
+            host,app,direct=invite.decode_any(self.invite_code.get())
+        except ValueError as exc:
+            messagebox.showerror('Entrar',str(exc),parent=self)
+            return
+        if self.managed_host_active():
+            messagebox.showinfo('Entrar','Encerre sua hospedagem antes de entrar em outra partida.',parent=self)
+            return
+        existing=self.processes.get('Moonlight')
+        if existing is not None and existing.poll() is None:
+            self.status.set('Feche a janela de pareamento/transmissão antes de tentar novamente.')
+            return
+        paired=self.already_paired.get()
+        self.host_ip.set(host)
+        self.app_name.set(app)
+        self.direct.set(direct)
+        self.network_task('join-check',lambda:(host,app,direct,paired,network.check_host(host,direct)))
+
+    def join_checked(self,result):
+        host,app,direct,paired,ports=result
+        if not all(ports.values()):
+            self.status.set('Não foi possível alcançar o host. Verifique NAT/firewall antes de parear.')
+            messagebox.showerror('Conexão indisponível','Seu amigo não está acessível nas portas de streaming. O convite não atravessa CGNAT sozinho. Confiram a rede, o firewall ou usem uma rede privada já conectada. Não é necessário repetir o PIN.',parent=self)
+            return
+        def start_client():
+            if paired:
+                self.launch('Moonlight',lambda:streaming.quick_stream(host,app,direct))
+            else:
+                self.launch('Moonlight',lambda:streaming.quick_pair(host,direct))
+                self.pairing_process=self.processes.get('Moonlight')
+                self.status.set('Envie o PIN mostrado ao host. Após sucesso, feche o pareamento e marque Já autorizei.')
+        self.ensure_engine('moonlight',start_client)
+
     def show_mode(self,mode):
         if mode=='host' and not sys.platform.startswith('linux'):
             self.status.set('Hospedagem disponível no Linux nesta versão.')
             return
+        if self.mode is not None and self.mode!=mode and (self.network_busy or self.host_ready_pending):
+            return
         if self.mode is not None and self.mode!=mode:
+            self.already_paired.set(False)
             self.host_ip.set('')
             self.invite_code.set('')
             self.app_name.set('Desktop')
             self.direct.set(False)
         self.mode=mode
+        self.simple_host.pack_forget()
+        self.simple_client.pack_forget()
+        (self.simple_host if mode=='host' else self.simple_client).pack(fill='x',before=self.advanced_button,pady=(0,4))
         self.chat_host_button.state(['!disabled'] if mode=='host' else ['disabled'])
         self.host_box.pack_forget()
         for widget in (self.join_button,self.pair_button,self.load_button,self.quick_button):
@@ -331,7 +467,7 @@ class App(tk.Tk):
             self.client.configure(text='Endereço e aplicativo da partida')
         else:
             self.client.configure(text='Conectar ao amigo')
-        self.status.set('Abra o servidor, configure o acesso local e gere um convite.' if mode=='host' else 'Cole o convite do amigo e clique em Entrar.')
+        self.status.set('Crie uma partida e envie o convite.' if mode=='host' else 'Cole o convite do amigo e clique em Entrar.')
 
     def managed_host_active(self):
         process=self.processes.get('Sunshine')
@@ -394,16 +530,15 @@ class App(tk.Tk):
         if process is None or process.poll() is not None:
             messagebox.showinfo('Doencaplay','Abra o servidor gerenciado antes de aprovar o PIN.')
             return
-        user = simpledialog.askstring('Pareamento','Usuário administrativo local:',parent=self)
-        if not user:
+        credentials=self.admin_session or self.ask_admin()
+        if not credentials:
             return
-        password = simpledialog.askstring('Pareamento','Senha administrativa local:',show='*',parent=self)
-        if not password:
-            return
+        user,password=credentials
         self.network_task('pair-list',lambda: (user,password,pairing.pending(user,password)))
 
     def select_pairing(self,result):
         user,password,rows=result
+        self.admin_session=(user,password)
         if not rows:
             self.status.set('Nenhuma solicitação pendente. Peça ao amigo para iniciar o pareamento.')
             return
@@ -416,9 +551,7 @@ class App(tk.Tk):
             pin=simpledialog.askstring('Pareamento','PIN de 4 dígitos mostrado pelo amigo:',parent=win,show='*')
             if not pin:
                 return
-            name=simpledialog.askstring('Pareamento','Nome do convidado:',parent=win,initialvalue='Amigo')
-            if not name:
-                return
+            name='Amigo'
             if not messagebox.askyesno('Autorizar convidado',f'Autorizar {name} ({row["address"]})?',parent=win):
                 return
             win.destroy()
@@ -444,8 +577,11 @@ class App(tk.Tk):
             self.direct.set(True)
         self.status.set(summary)
 
-    def open_server(self):
+    def open_server(self,on_ready=None):
         if self.managed_host_active():
+            if on_ready and streaming.local_host_running():
+                on_ready()
+                return
             self.status.set('Servidor já ativo. Pare-o para mudar permissões.')
             return
         mouse,keyboard=self.remote_mouse.get(),self.remote_keyboard.get()
@@ -460,18 +596,20 @@ class App(tk.Tk):
             process = self.processes.get('Sunshine')
             if process is not None and process.poll() is None and not self.host_ready_pending:
                 self.host_ready_pending = True
-                self.after(500,lambda: self.wait_for_host(process,40))
+                self.after(500,lambda: self.wait_for_host(process,80,on_ready))
         self.ensure_engine('sunshine', launch_host)
 
-    def wait_for_host(self, process, retries):
+    def wait_for_host(self, process, retries,on_ready=None):
         if process.poll() is not None:
             self.host_ready_pending = False
             self.status.set(hosting.startup_problem(process.returncode))
         elif streaming.local_host_running():
             self.host_ready_pending = False
-            self.status.set('Porta local do servidor respondeu. Configure/PIN e gere o convite. Vídeo ainda não confirmado.')
+            self.status.set('Servidor pronto para receber conexão. Vídeo ainda não confirmado.')
+            if on_ready:
+                on_ready()
         elif retries:
-            self.after(500,lambda: self.wait_for_host(process,retries-1))
+            self.after(500,lambda: self.wait_for_host(process,retries-1,on_ready))
         else:
             self.host_ready_pending = False
             self.status.set('Servidor iniciado, mas a porta local não respondeu. Confira os logs.')
@@ -550,6 +688,10 @@ class App(tk.Tk):
                 if kind == 'setup':
                     self.setup_continuation = None
                 self.status.set('Falha: ' + error)
+                if kind in ('pair-list','pair-result'):
+                    self.admin_session=None
+                if kind=='room-address':
+                    self.room_info.set('Não foi possível descobrir o endereço. Tente novamente ou abra as configurações avançadas.')
                 if kind=='setup':
                     messagebox.showerror('Preparação do motor',error,parent=self)
             elif kind == 'setup':
@@ -557,6 +699,10 @@ class App(tk.Tk):
                 continuation, self.setup_continuation = self.setup_continuation, None
                 if continuation:
                     continuation()
+            elif kind == 'room-address':
+                self.room_address(result)
+            elif kind == 'join-check':
+                self.join_checked(result)
             elif kind == 'host-check':
                 messagebox.showinfo('Preparação do host', '\n'.join(result['issues']) or 'Nenhum problema básico encontrado. Streaming ainda não verificado.')
                 self.status.set('Diagnóstico concluído; confira as recomendações.')
@@ -601,6 +747,12 @@ class App(tk.Tk):
 
     def poll_processes(self):
         active=self.managed_host_active()
+        self.create_button.state(['disabled'] if self.network_busy or self.host_ready_pending else ['!disabled'])
+        self.simple_join_button.state(['disabled'] if self.network_busy else ['!disabled'])
+        self.approve_button.state(['!disabled'] if active and not self.network_busy else ['disabled'])
+        if not active:
+            self.simple_copy_button.state(['disabled'])
+            self.admin_session=None
         self.video_selector.configure(state='disabled' if active or self.host_ready_pending or self.network_busy else 'readonly')
         for toggle in (self.mouse_toggle,self.keyboard_toggle):
             toggle.state(['disabled'] if active or self.host_ready_pending else ['!disabled'])
@@ -608,6 +760,11 @@ class App(tk.Tk):
         for name, process in list(self.processes.items()):
             result = process.poll()
             if result is not None:
+                if process is self.pairing_process:
+                    self.pairing_process=None
+                    self.status.set('Se o pareamento foi aprovado, marque Já autorizei e clique em Entrar. Se falhou, tente novamente.')
+                    del self.processes[name]
+                    continue
                 if name == 'Sunshine' and self.chat_server is not None:
                     self.close_chat()
                 self.status.set(hosting.startup_problem(result) if name == 'Sunshine' and result != 0 else f'{name} encerrado (código {result}).')
