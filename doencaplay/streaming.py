@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import webbrowser
+from . import external
 
 SUNSHINE_UI = 'https://localhost:47990'
 SUNSHINE_FLATPAK = 'dev.lizardbyte.app.Sunshine'
@@ -43,7 +44,7 @@ def engine_command(name):
         app_id = SUNSHINE_FLATPAK if name == 'sunshine' else MOONLIGHT_FLATPAK
         if flatpak:
             try:
-                result = subprocess.run([flatpak, 'info', app_id], capture_output=True, timeout=3)
+                result = external.run([flatpak, 'info', app_id], timeout=3)
                 if result.returncode == 0:
                     return [flatpak, 'run', app_id]
             except (OSError, subprocess.TimeoutExpired):
@@ -61,12 +62,12 @@ def stream_command(host, app='Desktop'):
 def start_host():
     if not sys.platform.startswith('linux'):
         raise RuntimeError('Host oficialmente planejado para Linux nesta alpha.')
-    return subprocess.Popen(engine_command('sunshine'), shell=False)
+    return external.popen(engine_command('sunshine'))
 
 
 def open_client(host=None, app='Desktop'):
     cmd = stream_command(host, app) if host else engine_command('moonlight')
-    return subprocess.Popen(cmd, shell=False)
+    return external.popen(cmd)
 
 
 def main():

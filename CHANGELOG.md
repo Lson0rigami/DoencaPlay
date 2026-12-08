@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0a1 (alpha)
+- Detecção de endereços locais, seleção de IP e verificação TCP do Sunshine.
+- Diagnóstico em worker sem bloquear a interface.
+- Isolamento de bibliotecas do PyInstaller ao executar motores externos.
+- LAN sem Tailscale; internet ainda requer rede privada configurada.
+
 ## 0.7.0a1 (alpha)
 - Builds portáteis Linux x86_64 e Windows com autoteste do binário empacotado.
 - ZIP distribuível e manifesto SHA-256, guia de instalação e alternativa Python.

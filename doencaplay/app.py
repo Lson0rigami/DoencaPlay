@@ -3,14 +3,16 @@ import sys
 import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
-from . import __version__, streaming, invite
+import threading
+import queue
+from . import __version__, streaming, invite, network
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f'Doencaplay {__version__} Alpha')
-        self.geometry('650x570')
+        self.geometry('680x630')
         self.minsize(520, 490)
         self.configure(bg='#11151d')
         style = ttk.Style(self)
@@ -25,6 +27,8 @@ class App(tk.Tk):
         self.app_name = tk.StringVar(value='Desktop')
         self.invite_code = tk.StringVar()
         self.processes = {}
+        self.network_results = queue.Queue()
+        self.network_busy = False
         frame = ttk.Frame(self, padding=24)
         frame.pack(fill='both', expand=True)
         ttk.Label(frame, text='Doencaplay', style='Title.TLabel').pack(anchor='w')
@@ -47,6 +51,10 @@ class App(tk.Tk):
         ttk.Button(client, text='Entrar', command=self.join).grid(row=2, column=0, sticky='ew')
         ttk.Button(client, text='Abrir Moonlight / parear',
                    command=lambda: self.launch('Moonlight', streaming.open_client)).grid(row=2, column=1, sticky='ew', padx=8)
+        net = ttk.Frame(frame)
+        net.pack(fill='x', pady=(9,0))
+        ttk.Button(net, text='Meus IPs', command=lambda: self.network_task('addresses', network.local_addresses)).pack(side='left')
+        ttk.Button(net, text='Verificar host', command=self.check_host).pack(side='left', padx=8)
         room = ttk.LabelFrame(frame, text='Convite manual • não substitui o pareamento', padding=12)
         room.pack(fill='x', pady=(12, 0))
         room.columnconfigure(0, weight=1)
@@ -56,6 +64,7 @@ class App(tk.Tk):
         ttk.Label(frame, textvariable=self.status, wraplength=480).pack(anchor='w', pady=16)
         ttk.Label(frame, text='Use uma rede privada. Qualidade e pareamento nos motores.').pack(anchor='w')
         self.after(500, self.poll_processes)
+        self.after(150, self.poll_network)
         self.protocol('WM_DELETE_WINDOW', self.close)
         menu = tk.Menu(self)
         help_menu = tk.Menu(menu, tearoff=0)
@@ -106,6 +115,52 @@ class App(tk.Tk):
             self.status.set('Convite carregado. Confira o endereço e clique em Entrar.')
         except ValueError as exc:
             messagebox.showerror('Doencaplay', str(exc))
+
+    def network_task(self, kind, action):
+        if self.network_busy:
+            return
+        self.network_busy = True
+        self.status.set('Verificando rede...')
+        def worker():
+            try:
+                self.network_results.put((kind, action(), None))
+            except Exception as exc:
+                self.network_results.put((kind, None, str(exc)))
+        threading.Thread(target=worker, daemon=True).start()
+
+    def check_host(self):
+        try:
+            address = streaming.private_ip(self.host_ip.get())
+        except ValueError as exc:
+            messagebox.showerror('Doencaplay', str(exc))
+            return
+        self.network_task('check', lambda: network.check_host(address))
+
+    def poll_network(self):
+        try:
+            kind, result, error = self.network_results.get_nowait()
+        except queue.Empty:
+            pass
+        else:
+            self.network_busy = False
+            if error:
+                self.status.set('Diagnóstico indisponível: ' + error)
+            elif kind == 'check':
+                self.status.set('TCP: ' + ' | '.join(f'{port}: {"aberta" if ok else "sem resposta"}' for port, ok in result.items()) + '. Não confirma pareamento ou vídeo.')
+            elif result:
+                win = tk.Toplevel(self)
+                win.title('Escolha seu IPv4 privado')
+                ttk.Label(win, text='Use a mesma rede privada do seu amigo.').pack(padx=14,pady=10)
+                for address, label in result:
+                    def select(ip=address):
+                        self.host_ip.set(ip)
+                        win.destroy()
+                        self.status.set('IP preenchido. Gere o convite.')
+                    ttk.Button(win,text=f'{address} — {label}',command=select).pack(fill='x',padx=12,pady=3)
+                self.status.set('Selecione um endereço privado.')
+            else:
+                self.status.set('Nenhum endereço privado detectado. Informe o IP manualmente.')
+        self.after(150, self.poll_network)
 
     def poll_processes(self):
         for name, process in list(self.processes.items()):

@@ -15,8 +15,8 @@ class StreamingTests(unittest.TestCase):
                          ['moonlight', 'stream', '100.64.1.2', 'Super Smash Bros.'])
         with self.assertRaises(ValueError):
             streaming.stream_command('100.64.1.2', '--help')
-    @patch('doencaplay.streaming.subprocess.Popen')
+    @patch('doencaplay.streaming.external.popen')
     @patch('doencaplay.streaming.engine_command', return_value=['moonlight'])
     def test_client_launch_no_shell(self, engine, popen):
         streaming.open_client('100.64.1.2')
-        popen.assert_called_once_with(['moonlight', 'stream', '100.64.1.2', 'Desktop'], shell=False)
+        popen.assert_called_once_with(['moonlight', 'stream', '100.64.1.2', 'Desktop'])
