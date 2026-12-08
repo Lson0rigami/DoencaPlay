@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0rc4 (Playtest #001)
+- Foto do Clube da Doença embutida no splash, cabeçalho e ícone da janela.
+- Mouse e teclado remotos opcionais, consentimento e seleção antes da hospedagem; gamepads habilitados.
+- Integração TLS do chat com quatro participantes e testes de configuração de entrada.
+- Guia de primeira partida para host mais três convidados.
+
 ## 2.0.0rc3 (candidata de primeiro teste)
 - Identidade roxa e chat de texto opcional hospedado no próprio PC, janela integrada e convite separado.
 - TLS com pinagem, token de sessão, histórico temporário limitado e encerramento junto ao host.

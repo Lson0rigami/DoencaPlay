@@ -16,7 +16,7 @@ def public_ip(value):
         raise ValueError('Informe um IPv4 público roteável, não o IP local ou CGNAT.')
     return str(ip)
 
-def profile(directory=None):
+def profile(directory=None, *, mouse=False, keyboard=False):
     directory = Path(directory) if directory is not None else components.root().parent / 'host'
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     directory = directory.resolve()
@@ -26,6 +26,9 @@ def profile(directory=None):
                     credentials_file=str(directory/'sunshine_state.json'),
                     file_apps=str(directory/'apps.json'), log_path=str(directory/'sunshine.log'),
                     pkey=str(credentials/'cakey.pem'), cert=str(credentials/'cacert.pem'))
+    settings.update(mouse='enabled' if mouse else 'disabled',
+                    keyboard='enabled' if keyboard else 'disabled',
+                    controller='enabled', sunshine_name='Doencaplay')
     apps = directory / 'apps.json'
     if not apps.exists():
         import json
@@ -50,7 +53,7 @@ def profile(directory=None):
             os.unlink(tmp)
     return path
 
-def start():
+def start(*, mouse=False, keyboard=False):
     if not sys.platform.startswith('linux'):
         raise RuntimeError('Hospedagem disponível no Linux nesta versão.')
     if streaming.local_host_running():
@@ -61,7 +64,7 @@ def start():
     # AppImage can extract and run without FUSE; avoid requiring a separate install.
     if cmd[0].lower().endswith('.appimage'):
         cmd = cmd + ['--appimage-extract-and-run'] if not os.access('/dev/fuse', os.R_OK | os.W_OK) else cmd
-    conf = profile()
+    conf = profile(mouse=mouse,keyboard=keyboard)
     # Keep the loader's stderr even when the launcher has no terminal.
     log = conf.parent / 'startup.log'
     with log.open('wb') as output:

@@ -7,14 +7,15 @@ import threading
 import queue
 from . import __version__, streaming, invite, network, doctor, components, hosting, pairing, nat, readiness, chat
 from .chat_ui import ChatWindow
+from . import branding
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f'Doencaplay {__version__}')
-        self.geometry('790x740')
-        self.minsize(740, 670)
+        self.geometry('810x810')
+        self.minsize(750, 730)
         self.configure(bg='#171321')
         style = ttk.Style(self)
         style.theme_use('clam')
@@ -30,6 +31,8 @@ class App(tk.Tk):
         self.status = tk.StringVar(value='Pronto para hospedar ou conectar • preparação integrada')
         self.host_ip = tk.StringVar()
         self.direct = tk.BooleanVar(value=False)
+        self.remote_mouse = tk.BooleanVar(value=False)
+        self.remote_keyboard = tk.BooleanVar(value=False)
         self.app_name = tk.StringVar(value='Desktop')
         self.invite_code = tk.StringVar()
         self.processes = {}
@@ -44,8 +47,14 @@ class App(tk.Tk):
         self.server_status = tk.StringVar(value='Servidor fechado')
         frame = ttk.Frame(self, padding=24)
         frame.pack(fill='both', expand=True)
-        ttk.Label(frame, text='Doencaplay', style='Title.TLabel').pack(anchor='w')
-        ttk.Label(frame, text=f'{__version__} • Jogue com amigos').pack(anchor='w', pady=(0, 12))
+        header=ttk.Frame(frame)
+        header.pack(fill='x',pady=(0,12))
+        self.club_photo=branding.photo(self)
+        ttk.Label(header,image=self.club_photo).pack(side='right',padx=(12,0))
+        ttk.Label(header,text='Doencaplay',style='Title.TLabel').pack(anchor='w')
+        ttk.Label(header,text='Clube da Doença • '+__version__).pack(anchor='w',pady=(4,0))
+        ttk.Label(header,text='Uma partida. Quatro amigos.').pack(anchor='w')
+        self.iconphoto(True,self.club_photo)
         ttk.Label(frame,textvariable=self.server_status).pack(anchor='w',pady=(0,10))
         modes = ttk.Frame(frame)
         modes.pack(fill='x',pady=(0,12))
@@ -72,6 +81,13 @@ class App(tk.Tk):
         ttk.Button(host_tools,text='Criar acesso local',command=self.create_admin).pack(side='left')
         ttk.Button(host_tools,text='Convidados',command=self.open_guests).pack(side='left',padx=6)
         ttk.Button(host_tools,text='Verificar PC',command=lambda:self.network_task('host-check',readiness.host_checks)).pack(side='left')
+        self.input_controls=ttk.Frame(host_box)
+        self.input_controls.pack(fill='x',pady=(7,0))
+        self.mouse_toggle=ttk.Checkbutton(self.input_controls,text='Mouse remoto',variable=self.remote_mouse)
+        self.mouse_toggle.pack(side='left',padx=(0,12))
+        self.keyboard_toggle=ttk.Checkbutton(self.input_controls,text='Teclado remoto',variable=self.remote_keyboard)
+        self.keyboard_toggle.pack(side='left')
+        ttk.Label(self.input_controls,text='Controles de jogo sempre habilitados').pack(side='left',padx=10)
         self.client = client = ttk.LabelFrame(frame, text='Conectar • Windows / Linux', padding=12)
         client.pack(fill='x')
         client.columnconfigure(1, weight=1)
@@ -410,8 +426,14 @@ class App(tk.Tk):
         self.status.set(summary)
 
     def open_server(self):
+        if self.managed_host_active():
+            self.status.set('Servidor já ativo. Pare-o para mudar permissões.')
+            return
+        mouse,keyboard=self.remote_mouse.get(),self.remote_keyboard.get()
+        if (mouse or keyboard) and not messagebox.askyesno('Permissões da partida','Mouse/teclado remotos permitem aos convidados pareados interagir com seu desktop, inclusive fora do jogo. Ativar nesta hospedagem?'):
+            return
         def launch_host():
-            self.launch('Sunshine', hosting.start)
+            self.launch('Sunshine',lambda:hosting.start(mouse=mouse,keyboard=keyboard))
             process = self.processes.get('Sunshine')
             if process is not None and process.poll() is None and not self.host_ready_pending:
                 self.host_ready_pending = True
@@ -547,7 +569,10 @@ class App(tk.Tk):
         self.after(150, self.poll_network)
 
     def poll_processes(self):
-        self.server_status.set('Processo do servidor ativo • transmissão não verificada' if self.managed_host_active() else 'Servidor fechado')
+        active=self.managed_host_active()
+        for toggle in (self.mouse_toggle,self.keyboard_toggle):
+            toggle.state(['disabled'] if active or self.host_ready_pending else ['!disabled'])
+        self.server_status.set('Processo do servidor ativo • transmissão não verificada' if active else 'Servidor fechado')
         for name, process in list(self.processes.items()):
             result = process.poll()
             if result is not None:
@@ -587,7 +612,9 @@ class App(tk.Tk):
 
 
 def main():
-    App().mainloop()
+    app=App()
+    branding.splash(app)
+    app.mainloop()
 
 if __name__ == '__main__':
     main()

@@ -1,4 +1,4 @@
-# Doencaplay — 2.0.0rc3
+# Doencaplay — 2.0.0rc4
 
 Jogue com amigos: host Linux, convidado Windows. O próprio computador hospeda o streaming e o chat. Sunshine e Moonlight são motores oficiais preparados pelo aplicativo quando necessários, não uma instalação manual obrigatória. A conexão direta exige rede alcançável; não há VPS obrigatória nem solução universal de CGNAT.
 
@@ -8,7 +8,7 @@ Baixe os artefatos Linux e Windows da mesma execução aprovada em [Actions](htt
 
 ## Estado
 
-A RC2 passou nos dez jobs de CI. A RC3 precisa de nova validação; ainda não certificamos streaming físico, AMD/Wayland, áudio e controles reais. [Critérios de estabilidade](docs/release-gate.md).
+A RC2 passou nos dez jobs de CI. A RC3 passou no CI; a RC4 precisa de nova validação; ainda não certificamos streaming físico, AMD/Wayland, áudio e controles reais. [Critérios de estabilidade](docs/release-gate.md).
 
 ## Desenvolvimento
 
@@ -23,3 +23,6 @@ Python 3.10+ com Tk: python -m pip install . ; python -m doencaplay ; python -m 
 - [Changelog](CHANGELOG.md)
 
 A licença do código próprio ainda será definida pelo autor. Os motores têm licenças próprias e seus binários não são redistribuídos neste ZIP.
+
+## Clube da Doença
+Foto do grupo incorporada à abertura e ao cabeçalho. Mouse e teclado remotos são opções independentes do host, desativadas por padrão. Playtest alvo: host e três amigos; não há garantia de capacidade física antes do teste.

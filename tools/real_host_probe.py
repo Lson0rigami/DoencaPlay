@@ -62,8 +62,12 @@ def main():
                     guest=chat.Client('127.0.0.1',room.room.guest_token,room.fingerprint,room.port)
                     host.send('Host','Ready')
                     guest.send('Player 2','Oi!')
-                    assert [m['message'] for m in host.messages()]==['Ready','Oi!']
-                    assert guest.messages()==host.messages()
+                    guest3=chat.Client('127.0.0.1',room.room.guest_token,room.fingerprint,room.port)
+                    guest4=chat.Client('127.0.0.1',room.room.guest_token,room.fingerprint,room.port)
+                    guest3.send('Player 3','Ready 3')
+                    guest4.send('Player 4','Ready 4')
+                    assert [m['message'] for m in host.messages()]==['Ready','Oi!','Ready 3','Ready 4']
+                    assert all(client.messages()==host.messages() for client in (guest,guest3,guest4))
                     bad=chat.Client('127.0.0.1',secrets.token_urlsafe(32),room.fingerprint,room.port)
                     try:
                         bad.messages()
@@ -71,7 +75,7 @@ def main():
                         pass
                     else:
                         raise AssertionError('Chat accepted wrong token')
-                    print('PASS: real TLS chat, two clients, delivery and authentication.',flush=True)
+                    print('PASS: real TLS chat, four clients, delivery and authentication.',flush=True)
                 finally:
                     room.close()
                 print('PASS: real engine startup, pinned TLS certificate, administrator setup, authenticated list, rejected invalid password and second bootstrap.',flush=True)

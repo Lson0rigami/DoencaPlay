@@ -6,9 +6,11 @@ def main():
     # File-based self-test also works for Windows GUI executables without stdout.
     if len(sys.argv) == 3 and sys.argv[1] == '--self-test':
         import tkinter
-        from doencaplay import streaming, invite
+        from doencaplay import streaming, invite, branding
         root = tkinter.Tk()
         root.withdraw()
+        image=branding.photo(root)
+        assert image.width()==120 and image.height()==141
         root.update_idletasks()
         root.destroy()
         assert invite.decode(invite.encode('100.64.1.2')) == ('100.64.1.2', 'Desktop')
