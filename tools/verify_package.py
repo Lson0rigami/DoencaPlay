@@ -13,7 +13,7 @@ def verify(platform):
             digest.update(data)
     expected=archive.with_suffix('.zip.sha256').read_text().split()[0]
     assert digest.hexdigest()==expected,'Checksum mismatch'
-    required={'Doencaplay/README.md','Doencaplay/docs/install.md'}
+    required={'Doencaplay/README.md','Doencaplay/docs/install.md','Doencaplay/docs/direct-connection.md'}
     if platform=='windows':
         required.update({'Doencaplay/Doencaplay.exe','Doencaplay/INSTALAR-WINDOWS.cmd','Doencaplay/windows-install.ps1'})
     else:

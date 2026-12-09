@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0a10 (hospedagem entre redes)
+- Prioriza o IPv6 de saída do host e consulta a rota do sistema mesmo sem a ferramenta de interfaces. Reconhece IPv4 público atribuído diretamente ao computador.
+- Diferencia WAN compartilhada, WAN privada e endereço desconhecido. O convidado vê quais portas TCP responderam em uma tentativa parcial.
+- O host pode gerar um convite DP4 para uma rota pública já configurada em IPv4 ou IPv6 pelo painel avançado.
+
 ## 2.3.0a9 (validação do fluxo sem PIN manual)
 - Corrige leitura do convite DP4 no botão Entrar e testa o caminho completo até o comando Moonlight.
 

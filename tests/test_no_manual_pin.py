@@ -4,6 +4,32 @@ from doencaplay import invite,streaming
 from doencaplay.app import App
 
 class NoManualPin(unittest.TestCase):
+    def test_manual_ipv6_invite_can_pair(self):
+        ui = MagicMock()
+        ui.managed_host_active.return_value = True
+        ui.network_busy = ui.host_ready_pending = False
+        ui.processes.get.return_value.poll.return_value = None
+        ui.direct.get.return_value = True
+        ui.host_dual_stack = True
+        ui.host_ip.get.return_value = '2606:4700::1'
+        ui.app_name.get.return_value = 'Desktop'
+        ui.issue_quick_invite.side_effect = lambda descriptor: App.issue_quick_invite(ui, descriptor)
+        with patch.object(streaming, 'local_host_running', return_value=True), patch('doencaplay.app.messagebox.askyesno', return_value=True):
+            App.copy_invite(ui)
+        self.assertEqual(invite.decode_join(ui.room_code), ([('2606:4700::1', True)], 'Desktop', ui.room_pin))
+        ui.simple_copy.assert_called_once()
+
+    def test_internet_without_routes_keeps_host_and_withholds_invite(self):
+        from doencaplay import routes, portmap
+        ui = MagicMock()
+        ui.managed_host_active.return_value = True
+        with patch.object(routes, 'global_v6', return_value=()), patch.object(portmap, 'prepare', side_effect=portmap.MappingError('WAN na faixa de CGNAT.')):
+            App.set_direct_room(ui, *routes.prepare_direct())
+        self.assertIn('CGNAT', ui.room_info.set.call_args.args[0])
+        self.assertIn('Sem rota', ui.status.set.call_args.args[0])
+        ui.issue_quick_invite.assert_not_called()
+        ui.stop_host.assert_not_called()
+
     def test_private_invite_preserves_routes_and_leading_zero(self):
         descriptor=invite.encode_routes(['8.8.8.8','2606:4700:4700::1111'])
         code=invite.encode_quick(descriptor,'0042')

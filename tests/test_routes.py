@@ -1,9 +1,44 @@
+import json
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from doencaplay import routes,invite,hosting,streaming,portmap
 
 class RoutesTests(unittest.TestCase):
+    @patch.object(routes.socket, 'socket')
+    @patch.object(routes.shutil, 'which', return_value=None)
+    def test_kernel_ipv6_without_interface_tool(self, which, socket_factory):
+        sock = socket_factory.return_value.__enter__.return_value
+        for source, expected in [('2606:4700::10', ('2606:4700::10',)), ('fd00::5', ())]:
+            sock.getsockname.return_value = (source, 12345, 0, 0)
+            self.assertEqual(routes.global_v6(), expected)
+        sock.send.assert_not_called()
+        sock.sendto.assert_not_called()
+
+    @patch.object(routes.sys, 'platform', 'linux')
+    @patch.object(routes.shutil, 'which', return_value='ip')
+    @patch.object(routes.external, 'run')
+    @patch.object(routes.socket, 'socket')
+    def test_preferred_ipv6_survives_invitation_limit(self, socket_factory, run, which):
+        addresses = ['2606:4700::1', '2606:4700::2', '2606:4700::3']
+        sock = socket_factory.return_value.__enter__.return_value
+        sock.getsockname.return_value = (addresses[2], 12345, 0, 0)
+        rows = [dict(local=addr, family='inet6') for addr in addresses]
+        run.return_value = MagicMock(returncode=0, stdout=json.dumps([{'addr_info': rows}]))
+        self.assertEqual(routes.global_v6(), (addresses[2], addresses[0]))
+        rows[2]['deprecated'] = True
+        run.return_value.stdout = json.dumps([{'addr_info': rows}])
+        self.assertEqual(routes.global_v6(), tuple(addresses[:2]))
+
+    def test_failed_checks_keep_one_real_attempt(self):
+        # Two incomplete routes must never be combined into a working route.
+        def check(address, direct):
+            return {47989: address == '8.8.8.8', 47984: address != '8.8.8.8'}
+        with patch.object(routes.network, 'check_host', side_effect=check), patch.object(routes.time, 'sleep'):
+            result = routes.select([('8.8.8.8', True), ('2606:4700::1', True)], 'Desktop', False)
+        self.assertIsNone(result[0])
+        self.assertEqual(sum(result[4].values()), 1)
+
     def test_dual_stack_invite_and_legacy(self):
         v6='2606:4700:4700::1111'
         code=invite.encode_routes(['8.8.8.8',v6])

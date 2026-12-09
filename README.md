@@ -1,4 +1,6 @@
-# Doencaplay — 2.3.0a9
+# Doencaplay — 2.3.0a10
+
+Se o servidor estiver em execução e o convite falhar pela internet, siga o [diagnóstico do host Linux e do convidado Windows](docs/direct-connection.md#teste-entre-duas-casas).
 
 Jogue com amigos: host Linux, convidado Windows. O próprio computador hospeda o streaming e o chat. Sunshine e Moonlight são motores oficiais preparados pelo aplicativo quando necessários, não uma instalação manual obrigatória. A conexão direta exige rede alcançável; não há VPS obrigatória nem solução universal de CGNAT.
 
